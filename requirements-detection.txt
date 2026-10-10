@@ -1,0 +1,5 @@
+# CPU setup, tested on Windows with Python 3.12.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.0+cpu
+torchvision==0.29.0+cpu
+ultralytics==8.4.155

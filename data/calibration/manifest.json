@@ -1,0 +1,30 @@
+{
+  "source": "https://documents.epfl.ch/groups/c/cv/cvlab-unit/www/data/Wildtrack/Wildtrack_dataset_full.zip",
+  "files": [
+    {
+      "member": "README.txt",
+      "file": "README.txt",
+      "sha256": "2d0d8f93651a4545fca25fe2a2c2005eeb863b13f62eee02c65925daa66cf10d"
+    },
+    {
+      "member": "calibrations/intrinsic_zero/intr_CVLab1.xml",
+      "file": "intr_CVLab1.xml",
+      "sha256": "36932746918baad6167885634d9c8d8127fc426e036827234b26155213bdc7b5"
+    },
+    {
+      "member": "calibrations/extrinsic/extr_CVLab1.xml",
+      "file": "extr_CVLab1.xml",
+      "sha256": "3be5888fc3af27e75eb38cf78ec7d968c6fe20d94558e119604ed8275717a87b"
+    },
+    {
+      "member": "calibrations/intrinsic_zero/intr_CVLab2.xml",
+      "file": "intr_CVLab2.xml",
+      "sha256": "b611a80d94607da01c63bdb9cc2217cf72c9e7dec8eb05413815ae2533cb58ed"
+    },
+    {
+      "member": "calibrations/extrinsic/extr_CVLab2.xml",
+      "file": "extr_CVLab2.xml",
+      "sha256": "6c30c7ec9873a47afcb614a803fb7379816cd841113513c4643f569b72953db7"
+    }
+  ]
+}

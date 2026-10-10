@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "detector": {"model": "yolo26n.pt", "confidence": 0.1, "image_size": 1280, "device": "0"},
+  "tracker": {"high_threshold": 0.25, "low_threshold": 0.1, "new_track_threshold": 0.25, "lost_buffer_frames": 4, "match_threshold": 0.8},
+  "silhouette": {"model": "yolo26n-seg.pt", "image_size": 1280, "confidence": 0.25, "assignment_iou": 0.45, "min_foreground_pixels": 80, "min_masks": 6, "min_span_seconds": 2.5},
+  "gait": {"backend": "gaitset", "checkpoint": "weights/gaitset-casia-e-60000.pt"},
+  "coordination": {"local_acceptance": 1.0, "review_threshold": 0.65, "matcher_acceptance": 0.80, "ambiguity_margin": 0.05, "max_time_gap": 0.0},
+  "geometry": {"max_median_distance": 1.0, "max_p90_distance": 2.0, "min_shared_samples": 4}
+}
