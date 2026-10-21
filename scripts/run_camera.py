@@ -1,0 +1,27 @@
+"""Run the perception pipeline using a video as the source."""
+
+from threemt.perception.pipeline import PerceptionPipeline
+from threemt.perception.data.source import VideoSource as Source
+from threemt.perception.detection.detector import YOLODetector as Detector
+from threemt.perception.tracking.tracker import BotSortTracker as Tracker
+from threemt.perception.visualization.visualizer import Visualizer
+
+if __name__ == "__main__":
+    src_path = 'data/cam1.mp4'
+    output_path = 'output/visualization/cam1_annotated.mp4'
+
+    with Source(video_path=src_path, max_frames=1000) as source:
+        with Visualizer(output_path=output_path, fps=source.fps) as visualizer:
+            detector = Detector()
+            tracker = Tracker()
+
+            print(f'Running pipeline from src at {src_path}, reading at {source.fps} fps')
+            print(f'Writing output to {output_path}')
+
+            pipeline = PerceptionPipeline(
+                source, 
+                detector, 
+                tracker, 
+                visualizer=visualizer
+            )
+            pipeline.run()
