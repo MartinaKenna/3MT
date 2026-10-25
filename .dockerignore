@@ -1,0 +1,12 @@
+output/
+models/
+data/
+.venv/
+__pycache__/
+runs/
+weights/
+.git/
+*.engine
+*.onnx
+*.pt
+

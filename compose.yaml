@@ -1,0 +1,13 @@
+services:
+  camera1:
+    build:
+      context: .
+      dockerfile: docker/camera.Dockerfile
+    image: camera
+    command: ["python", "scripts/run_camera.py"]
+    user: "1000:1000"
+    gpus: all
+    volumes:
+      - ./data:/app/data:ro
+      - ./models:/app/models:ro
+      - ./output:/app/output
