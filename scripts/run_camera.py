@@ -2,17 +2,21 @@
 
 from threemt.perception.pipeline import PerceptionPipeline
 from threemt.perception.data.source import VideoSource as Source
-from threemt.perception.detection.detector import YOLODetector as Detector
+from threemt.perception.detection.detector import (
+        YOLODetector as Detector,
+        LatencyDetector as Latency
+)
 from threemt.perception.tracking.tracker import BotSortTracker as Tracker
 from threemt.perception.visualization.visualizer import Visualizer
 
 if __name__ == "__main__":
     src_path = 'data/cam1.mp4'
     output_path = 'output/visualization/cam1_annotated.mp4'
+    model_path = 'models/yolo_ft_wildtrack_qat.engine'
 
     with Source(video_path=src_path, max_frames=1000) as source:
         with Visualizer(output_path=output_path, fps=source.fps) as visualizer:
-            detector = Detector()
+            detector = Latency(Detector(weights=model_path))
             tracker = Tracker()
 
             print(f'Running pipeline from src at {src_path}, reading at {source.fps} fps')
