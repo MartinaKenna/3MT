@@ -7,6 +7,7 @@ from threemt.perception.detection.detector import (
         LatencyDetector as Latency
 )
 from threemt.perception.tracking.tracker import BotSortTracker as Tracker
+from threemt.perception.reid.reid_model import OSNetReID
 from threemt.perception.visualization.visualizer import Visualizer
 
 if __name__ == "__main__":
@@ -17,6 +18,7 @@ if __name__ == "__main__":
     with Source(video_path=src_path, max_frames=1000) as source:
         with Visualizer(output_path=output_path, fps=source.fps) as visualizer:
             detector = Latency(Detector(weights=model_path))
+            reid_model = OSNetReID()
             tracker = Tracker()
 
             print(f'Running pipeline from src at {src_path}, reading at {source.fps} fps')
@@ -25,6 +27,7 @@ if __name__ == "__main__":
             pipeline = PerceptionPipeline(
                 source, 
                 detector, 
+                reid_model,
                 tracker, 
                 visualizer=visualizer
             )

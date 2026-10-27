@@ -1,6 +1,7 @@
 """Detection code."""
 
 from ultralytics import YOLO
+import numpy as np
 import random
 import time
 
@@ -31,10 +32,7 @@ class YOLODetector(Detector):
             imgsz=self.imgsz,
             conf=self.conf
         )
-        boxes = results[0].boxes
-        xyxy = boxes.xyxy.cpu().numpy()
-        confs = boxes.conf.cpu().numpy()
-        return [(coords, conf) for coords, conf in zip(xyxy, confs)]
+        return results[0].boxes.data.cpu().numpy().astype(np.float32)
 
 
 class LatencyDetector(Detector):

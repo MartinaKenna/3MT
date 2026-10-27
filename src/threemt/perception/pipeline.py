@@ -8,23 +8,26 @@ from tqdm import tqdm
 class PerceptionPipeline:
     """Detection and tracking pipeline.
 
-    Pass a source, a detector, a tracker, and (optionally) a visualizer
-    at initalization time.
+    Pass a source, a detector, a reID model, a tracker, and (optionally) 
+    a visualizer at initalization time.
     The pipeline takes frames from the source and passes them to the detector.
     The resulting detections are passed to the tracker.
     The tracks computed by the tracker are passed to the visualizer.
     """
 
-    def __init__(self, source, detector, tracker, visualizer=None):
+    def __init__(self, source, detector, reid_model, tracker, visualizer=None):
         self.source = source
         self.detector = detector
+        self.reid_model = reid_model
         self.tracker = tracker
         self.visualizer = visualizer
 
     def step(self, idx, frame):
         """Run perception step on a single frame of the source."""
         detections = self.detector.detect(frame)
-        tracks = self.tracker.update(frame, detections)
+        boxes = detections[:, :4]
+        reid_embeddings = self.reid_model.embed(frame, boxes) 
+        tracks = self.tracker.update(frame, detections, reid_embeddings)
         if self.visualizer is not None:
             self.visualizer.write(frame, tracks)
 

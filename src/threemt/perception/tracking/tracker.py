@@ -3,10 +3,13 @@
 We are using online trackers based on the tracking-by-detection pipeline.
 """
 
+import torch
 import logging
 from boxmot import BotSort
+from boxmot.structures import Boxes, Detections
 from pathlib import Path
 import numpy as np
+
 
 # Disable unnecessary tracker logging
 logging.getLogger('boxmot').setLevel(logging.WARNING)
@@ -28,17 +31,20 @@ class BotSortTracker(Tracker):
 
     def __init__(self):
         self.tracker = BotSort(
-            reid_weights=Path('models/osnet_x0_25_msmt17.pt'),
             device='cuda:0',
             half=False,
         )
 
-    def update(self, frame, detections):
-        dets = []
-        for box, conf in detections:
-            x1, y1, x2, y2 = map(int, box)
-            dets.append([x1, y1, x2, y2, conf, 0])
-        dets = np.array(dets, dtype=np.float32)
-        return self.tracker.update(dets, frame)
+    def update(self, frame, detections, embeddings):
+        t = lambda a, dt: torch.as_tensor(a, dtype=dt).cpu().contiguous()
+        dets = Detections(
+            geometry=Boxes(t(detections[:, :4], torch.float32)),
+            scores=t(detections[:, 4], torch.float32),
+            class_ids=t(detections[:, 5], torch.int64),
+            sample_id='placeholder',
+            embeddings=t(embeddings, torch.float32)
+        )
+        tracks = self.tracker.update(dets, frame)
+        return tracks.to_aabb_rows().numpy()
 
 
