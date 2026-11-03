@@ -1,6 +1,6 @@
 output/
 models/
-data/
+/data/
 .venv/
 __pycache__/
 runs/
