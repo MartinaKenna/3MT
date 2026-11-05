@@ -1,5 +1,7 @@
 services:
   camera1:
+    environment:
+      CAMERA_ID: cam1
     build:
       context: .
       dockerfile: docker/camera.Dockerfile

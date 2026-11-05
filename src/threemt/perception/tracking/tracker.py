@@ -17,6 +17,9 @@ logging.getLogger('boxmot').setLevel(logging.WARNING)
 class Tracker:
     """Tracker base class for the perception pipeline."""
 
+    def __init__(self, patience):
+        pass
+
     def update(self, frame, detections):
         """Update tracker state with new detection.
 
@@ -29,10 +32,11 @@ class Tracker:
 class BotSortTracker(Tracker):
     """Tracker base class for the perception pipeline."""
 
-    def __init__(self):
+    def __init__(self, patience):
         self.tracker = BotSort(
             device='cuda:0',
             half=False,
+            track_buffer=patience
         )
 
     def update(self, frame, detections, embeddings):
