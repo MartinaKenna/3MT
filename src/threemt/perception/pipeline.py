@@ -15,16 +15,18 @@ class PerceptionPipeline:
     The tracks computed by the tracker are passed to the visualizer.
     """
 
-    def __init__(self, source, detector, reid_model, tracker, tracklet_builder, visualizer=None):
+    def __init__(self, source, detector, reid_model, tracker, tracklet_builder, frame_store, visualizer=None):
         self.source = source
         self.detector = detector
         self.reid_model = reid_model
         self.tracker = tracker
         self.tracklet_builder = tracklet_builder
+        self.frame_store = frame_store
         self.visualizer = visualizer
 
     def step(self, idx, frame):
         """Run perception step on a single frame of the source."""
+        self.frame_store.write(idx, frame)
         detections = self.detector.detect(frame)
         boxes = detections[:, :4]
         reid_embeddings = self.reid_model.embed(frame, boxes) 

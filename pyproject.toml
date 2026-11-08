@@ -12,6 +12,7 @@ perception = [
     "numpy>=2.4.6",
     "opencv-python>=4.14.0.94",
     "pillow>=13.0.0",
+    "sqlmodel>=0.0.48",
     "tensorrt-cu12==11.4.0.106",
     "torch>=2.11.0",
     "torchvision>=0.26.0",
