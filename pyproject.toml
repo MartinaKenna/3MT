@@ -18,17 +18,18 @@ perception = [
     "tqdm>=4.70.1",
     "ultralytics==8.4.182",
 ]
-centre = [
+center = [
     "fastapi",
     "uvicorn",
     "numpy>=2.4.6",
+    "sqlmodel>=0.0.48",
 ]
 train = [
     "nvidia-modelopt>=0.47.0",
 ]
 
 [tool.uv]
-default-groups = ["perception", "centre", "train"]
+default-groups = ["perception", "center", "train"]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu128" }]

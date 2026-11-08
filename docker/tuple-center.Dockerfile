@@ -12,12 +12,13 @@ WORKDIR /app
 
 # Install dependencies
 COPY pyproject.toml uv.lock ./
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group centre --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group center --no-install-project
 
 # Copy code
 COPY src ./src
 
 # Install the threemt package
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group centre
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group center
 
-CMD ["python", "-c", "print('tuple center loads')"]
+# Start server
+CMD ["uvicorn", "threemt.tuples.server:app", "--host", "0.0.0.0", "--port", "8000"]
