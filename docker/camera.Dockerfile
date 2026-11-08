@@ -16,14 +16,14 @@ WORKDIR /app
 # Skip dependency validation by copying uv.lock
 COPY pyproject.toml uv.lock ./
 # Cache dependencies
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project --no-default-groups --group perception
 
 # Copy code 
 COPY src ./src
 COPY scripts ./scripts
 
 # Install threemt package
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group perception
 
 # Set up cache and config dirs manually so the container works as any user
 ENV HOME=/tmp \

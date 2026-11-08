@@ -3,6 +3,11 @@ name = "threemt"
 version = "0.1.0"
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "httpx",
+]
+
+[dependency-groups]
+perception = [
     "boxmot>=25.0.0",
     "numpy>=2.4.6",
     "opencv-python>=4.14.0.94",
@@ -13,6 +18,17 @@ dependencies = [
     "tqdm>=4.70.1",
     "ultralytics==8.4.182",
 ]
+centre = [
+    "fastapi",
+    "uvicorn",
+    "numpy>=2.4.6",
+]
+train = [
+    "nvidia-modelopt>=0.47.0",
+]
+
+[tool.uv]
+default-groups = ["perception", "centre", "train"]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu128" }]
@@ -26,11 +42,6 @@ explicit = true
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
-
-[dependency-groups]
-train = [
-    "nvidia-modelopt>=0.47.0",
-]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/threemt"]

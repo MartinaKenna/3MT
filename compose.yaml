@@ -1,4 +1,14 @@
 services:
+  
+  tuple-center:
+    build:
+      context: .
+      dockerfile: docker/tuple-center.Dockerfile
+    image: tuple-center
+    user: "1000:1000"
+    volumes:
+      - ./output:/app/output
+
   camera1:
     environment:
       CAMERA_ID: cam1
