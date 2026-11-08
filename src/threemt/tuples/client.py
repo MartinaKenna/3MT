@@ -1,0 +1,52 @@
+"""Tuple center client. 
+
+
+Used by both camera and matcher agents to read and write into the center.
+"""
+
+import httpx
+import numpy as np
+
+
+class TupleCenterClient:
+    """Tuple center client.
+
+    Implements context manager protocol.
+    """
+
+    def __init__(self, url, timeout=5.0):
+        self.http = httpx.Client(base_url=url, timeout=timeout)
+
+
+    # Endpoints
+
+    def health(self):
+        """Do health check."""
+        response = self.http.get("/health")
+        response.raise_for_status() # Turn HTTP errors into Python exceptions
+        return response.json()
+
+
+    def add_tracklet(self, camera_id, track_id, start_frame, end_frame, appearance):
+        """Share tracklet to tuple space."""
+        response = self.http.post("/tracklets", json={
+            "camera_id": camera_id,
+            "track_id": int(track_id),
+            "start_frame": int(start_frame),
+            "end_frame": int(end_frame),
+            "appearance": np.asarray(appearance, dtype=np.float32).tolist(),
+        })
+        response.raise_for_status()
+        
+
+    # Context manager protocol
+
+    def close(self):
+        """Close http connnection."""
+        self.http.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()

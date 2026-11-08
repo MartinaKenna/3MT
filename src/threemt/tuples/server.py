@@ -1,6 +1,6 @@
 """Fast API for the Tuple Center."""
 
-from threemt.tuples.db import init_db, Tracklet, engine
+from threemt.tuples.db import init_db, close_db, Tracklet, engine
 from sqlmodel import SQLModel, Session
 
 import threading
@@ -18,7 +18,7 @@ async def lifespan(app):
     yield
 
     # shutdown code
-    pass
+    close_db()
 
 app = FastAPI(title="3MT Tuple Center", lifespan=lifespan)
 

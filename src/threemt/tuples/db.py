@@ -4,11 +4,12 @@ Implemented as an SQLite DB.
 """
 
 import os
+from pathlib import Path
 from datetime import datetime, timezone
 from sqlmodel import Field, SQLModel, create_engine
 
-DB_PATH = os.environ.get("TUPLE_STORE", "output/tuple-store.db")
-
+DB_PATH = Path(os.environ.get("TUPLE_STORE", "output/tuple-store.db"))
+OVERWRITE = os.environ.get("OVERWRITE", "1") == "1"
 
 # Define db SCHEMA 
 
@@ -31,4 +32,14 @@ engine = create_engine(
 
 
 def init_db():
+    """Initilize db."""
+    # Delelete previous store
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if OVERWRITE:
+        DB_PATH.unlink(missing_ok=True)
+
     SQLModel.metadata.create_all(engine)
+
+def close_db():
+    """Shutdown db."""
+    engine.dispose()

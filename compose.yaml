@@ -10,10 +10,19 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./output:/app/output
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      # Check health every 10s during startup and then every 24h
+      interval: 24h
+      start_period: 30s
+      start_interval: 10s
+      timeout: 3s
+      retries: 3
 
   camera1:
     environment:
       CAMERA_ID: cam1
+      TUPLE_CENTER_URL: "http://tuple-center:8000"
     build:
       context: .
       dockerfile: docker/camera.Dockerfile
@@ -25,3 +34,6 @@ services:
       - ./data:/app/data:ro
       - ./models:/app/models:ro
       - ./output:/app/output
+    depends_on:
+      tuple-center:
+        condition: service_healthy
