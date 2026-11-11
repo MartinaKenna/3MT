@@ -1,6 +1,10 @@
-"""Tuple store.
+"""Tuple store, implemented as an SQLite DB.
 
-Implemented as an SQLite DB.
+
+The tuple store acts as an event store: it contains all observations (a.k.a. tracklets =
+                                                                      belief graph nodes)
+and all beliefs (a.k.a. belief graph edge). Matcher beliefs overrule tuple center beliefs,
+but the latter are still logged in the db and are not overwritten.
 """
 
 import os
@@ -14,14 +18,32 @@ OVERWRITE = os.environ.get("OVERWRITE", "1") == "1"
 # Define db SCHEMA 
 
 class Tracklet(SQLModel, table=True):
+    """Camera bservation."""
     camera_id: str = Field(primary_key=True)
     track_id: int = Field(primary_key=True)
+    # Frame span
     start_frame: int
     end_frame: int
+    # Appearence vector
     appearance: bytes
+    # Time stamp
     inserted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-
+class Belief(SQLModel, table=True):
+    """Tuple center or matcher belief about identity of observations."""
+    id: int | None = Field(default=None, primary_key=True)    
+    # Who holds the belief: `center` or `matcher`
+    source: str                                               
+    # Tracklet a
+    earlier_camera: str
+    earlier_track: int
+    # Tracklet b
+    later_camera: str
+    later_track: int
+    # Strength of beliefe, a.k.a. weight of the correspondet edge in the belief graph 
+    weight: float
+    # Time stamp
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 # Create db
 
