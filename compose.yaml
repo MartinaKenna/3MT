@@ -5,6 +5,8 @@ services:
       context: .
       dockerfile: docker/tuple-center.Dockerfile
     image: tuple-center
+    environment:
+      LOG_LEVEL: DEBUG
     user: "1000:1000"
     ports:
       - "127.0.0.1:8000:8000"

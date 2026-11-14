@@ -1,14 +1,23 @@
-"""Fast API for the Tuple Center."""
+"""Fast API for the Tuple Center.
+
+Tuple center entry point.
+"""
+
+import logging
+import os
+import numpy as np
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
 
 from threemt.tuples.center import TupleCenter, DuplicateTrackletError, TrackletIn
 
-import os
+# Attach a stderr handler to the root logger
+# We set it here because this file is the tuple center entry point
 
-from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
-import numpy as np
+logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 
-# Initialize tuple center 
+# Initialize tuple center
 
 frame_rate = 59
 INDEX_WINDOW = int(os.environ.get("INDEX_WINDOW", str(2 * 60 * frame_rate))) # default = 2 min
@@ -29,7 +38,7 @@ async def lifespan(app):
 app = FastAPI(title="3MT Tuple Center", lifespan=lifespan)
 
 
-# Register ENDPOINTS 
+# Register ENDPOINTS
 
 @app.get("/health")
 def health():
