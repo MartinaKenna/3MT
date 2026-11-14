@@ -8,8 +8,11 @@ For now, the store exists in RAM. We might want to make it persistent in the fut
 We might also want to drop old tracks to preserver RAM.
 """
 
+import logging
 import numpy as np
 
+# Set up logging
+log = logging.getLogger(__name__)
 
 class CandidateIndex:
     """Find earlier: tracklets that might share the same identity.
@@ -33,19 +36,18 @@ class CandidateIndex:
         self.keys.append(key)
         self.ends.append(end)
         self.vectors.append(self.normalize(vector))
+        log.debug("add %s end=%s (size=%d)", key, end, len(self.keys))
 
     def search(self, start, vector):
         """Return k closest tracklets that ended before start."""
 
-        if not self.keys:
-            return []
+        # Filter by ending time: ended before start, within window
+        ends = np.array(self.ends)
+        idx = np.flatnonzero((ends < start) & (ends >= start - self.window))
 
-        # Filter by ending time
-        recent = np.array(self.ends) >= start - self.window
-        idx = np.floatnonzero(recent)
-        
         if len(idx) == 0:
-            return [] 
+            log.debug("search start=%s -> 0 candidates (size=%d)", start, len(self.keys))
+            return []
 
         # Compute similarities
         query = self.normalize(vector)
@@ -53,7 +55,7 @@ class CandidateIndex:
 
         candidates = [(self.keys[i], float(s)) for i, s in zip(idx, sims)]
         candidates.sort(key=lambda c: c[1], reverse=True)
-        top_k = candidates[:k]
+        top_k = candidates[:self.k]
 
+        log.debug("search start=%s -> %d/%d, best=%s", start, len(top_k), len(idx), top_k[0] if top_k else None)
         return top_k
-
