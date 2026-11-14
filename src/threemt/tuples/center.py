@@ -34,7 +34,7 @@ class TupleCenter:
     Implements context manager protocol.
     """
 
-    def __init__(self, window, top_k):
+    def __init__(self, window, top_k, belief_scale, belief_bias):
         # Define LOCK
         # The write lock ensures a whole writing operation happens uninterrupted
         self.lock = threading.Lock()
@@ -42,6 +42,12 @@ class TupleCenter:
         # Initialize index and graph
         self.index = CandidateIndex(window=window, k=top_k)
         self.graph = BeliefGraph()
+
+        # Linear map from similarity to correlation clustering weight:
+        # weight = scale * similarity + bias (>0 attracts, <0 repels)
+        # The weight is 0 at similarity = -bias / scale
+        self.belief_scale = belief_scale
+        self.belief_bias = belief_bias
 
     def open(self):
         """Initialize db."""
@@ -51,7 +57,7 @@ class TupleCenter:
         """Close db."""
         close_db()
 
-    # DB Operations
+    # Operations
 
     def add_tracklet(self, t):
         """Insert new tracklet into db."""
@@ -100,11 +106,28 @@ class TupleCenter:
             # Update candidate index and belief graph
             self.index.add(key, t.end_frame, vector)
             self.graph.add_tracklet(key)
+            # The DB keeps the raw similarity; the graph gets the signed weight
             for cand_key, sim in candidates:
-                self.graph.add_belief(cand_key, key, sim)
+                self.graph.add_belief(
+                    cand_key, key, self.belief_scale * sim + self.belief_bias
+                )
 
         # Return primary key
         return {'camera_id': t.camera_id, "track_id": t.track_id}
+
+    def review(self):
+        """Return the frustrated edges of the belief graph, for human review."""
+        # Hold the lock so the graph isn't modified while it is clustered
+        with self.lock:
+            edges = self.graph.get_frustrated_edges()
+        return [
+            {
+                "a": {"camera_id": a[0], "track_id": a[1]},
+                "b": {"camera_id": b[0], "track_id": b[1]},
+                "weight": w,
+            }
+            for a, b, w in edges
+        ]
 
     # Context manager
 

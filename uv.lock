@@ -188,6 +188,20 @@ wheels = [
 ]
 
 [[package]]
+name = "correlation-clustering"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "networkx" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/91/59/2efd540e4f5cd4fbef314957ed2c654050f7fad0fd4a6728419cee6a3f26/correlation_clustering-2.0.0.tar.gz", hash = "sha256:6edb283ac2e25315db5312429949aa626c6a001c596d0479ab0ba3cdd1f45340", size = 9244, upload-time = "2026-04-09T21:29:37.693Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4c/af/f5975bebf8898aa5c571f75a04099e7541df88a9d2c6e3350d8c34365fbc/correlation_clustering-2.0.0-py3-none-any.whl", hash = "sha256:c71e3e7aee01248836302e5772d6f912abb0a5eee69718f27b9d210b33625ae3", size = 9050, upload-time = "2026-04-09T21:29:36.435Z" },
+]
+
+[[package]]
 name = "cuda-bindings"
 version = "12.9.10"
 source = { registry = "https://pypi.org/simple" }
@@ -1421,6 +1435,7 @@ dependencies = [
 
 [package.dev-dependencies]
 center = [
+    { name = "correlation-clustering" },
     { name = "fastapi" },
     { name = "networkx" },
     { name = "numpy" },
@@ -1448,6 +1463,7 @@ requires-dist = [{ name = "httpx" }]
 
 [package.metadata.requires-dev]
 center = [
+    { name = "correlation-clustering", specifier = ">=2.0.0" },
     { name = "fastapi" },
     { name = "networkx", specifier = ">=3.6.1" },
     { name = "numpy", specifier = ">=2.4.6" },

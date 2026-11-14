@@ -22,8 +22,15 @@ logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 frame_rate = 59
 INDEX_WINDOW = int(os.environ.get("INDEX_WINDOW", str(2 * 60 * frame_rate))) # default = 2 min
 INDEX_TOP_K = int(os.environ.get("INDEX_TOP_K", "20"))
+BELIEF_SCALE = float(os.environ.get("BELIEF_SCALE", "1.0"))
+BELIEF_BIAS = float(os.environ.get("BELIEF_BIAS", "-0.9"))
 
-center = TupleCenter(window=INDEX_WINDOW, top_k=INDEX_TOP_K)
+center = TupleCenter(
+    window=INDEX_WINDOW,
+    top_k=INDEX_TOP_K,
+    belief_scale=BELIEF_SCALE,
+    belief_bias=BELIEF_BIAS,
+)
 
 # Instatiate application
 
@@ -53,3 +60,8 @@ def add_tracklet(t: TrackletIn):
         return center.add_tracklet(t)
     except DuplicateTrackletError:
         raise HTTPException(status_code=409, detail='Duplicate tracklet!')
+
+@app.get("/review")
+def review():
+    """Return frustrated edges."""
+    return center.review()
