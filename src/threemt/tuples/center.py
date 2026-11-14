@@ -55,24 +55,30 @@ class TupleCenter:
     def add_tracklet(self, t):
         """Insert new tracklet into db."""
         # Parse TrackletIn obj into Tracklet db row
+        key = (t.camera_id, t.track_id)
+        vector = np.asarray(t.appearance, dtype=np.float32)
         row = Tracklet(
             camera_id=t.camera_id,
             track_id=t.track_id,
             start_frame=t.start_frame,
             end_frame=t.end_frame,
-            appearance=np.asarray(t.appearance, dtype=np.float32).tobytes()
+            appearance=vector.tobytes()
         )
 
-        # Acquire lock and start session
-        with self.lock, Session(engine) as session:
-            # Check that the row doesn't exist already
-            key = (t.camera_id, t.track_id)
-            if session.get(Tracklet, key) is not None:
-                raise DuplicateTrackletError(key)
+        # Acquire lock
+        with self.lock:
+            # Start session
+            with Session(engine) as session:
+                # Check that the row doesn't exist already
+                if session.get(Tracklet, key) is not None:
+                    raise DuplicateTrackletError(key)
 
-            # Write
-            session.add(row)
-            session.commit()
+                # Write
+                session.add(row)
+                session.commit()
+
+            # Insert tracklet into candidate index
+            self.index.add(key, t.end_frame, vector)
 
         # Return primary key
         return {'camera_id': t.camera_id, "track_id": t.track_id}
