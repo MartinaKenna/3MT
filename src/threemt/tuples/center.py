@@ -4,12 +4,13 @@
 import threading
 import numpy as np
 
-from threemt.tuples.candidates import CandidateIndex
-from threemt.tuples.db import Belief, Tracklet, init_db, close_db, engine
-
 from sqlmodel import SQLModel, Session
 
-# Define data models (used by the FastAPI) 
+from threemt.tuples.candidates import CandidateIndex
+from threemt.tuples.graph import BeliefGraph
+from threemt.tuples.db import Belief, Tracklet, init_db, close_db, engine
+
+# Define data models (used by the FastAPI)
 
 class TrackletIn(SQLModel):
     """FastAPI model for incoming tracklet."""
@@ -38,10 +39,10 @@ class TupleCenter:
         # The write lock ensures a whole writing operation happens uninterrupted
         self.lock = threading.Lock()
 
-        # Initialize index
-        self.index = CandidateIndex(window=window, k=top_k) 
+        # Initialize index and graph
+        self.index = CandidateIndex(window=window, k=top_k)
+        self.graph = BeliefGraph()
 
-    
     def open(self):
         """Initialize db."""
         init_db()
@@ -54,19 +55,36 @@ class TupleCenter:
 
     def add_tracklet(self, t):
         """Insert new tracklet into db."""
-        # Parse TrackletIn obj into Tracklet db row
-        key = (t.camera_id, t.track_id)
-        vector = np.asarray(t.appearance, dtype=np.float32)
-        row = Tracklet(
-            camera_id=t.camera_id,
-            track_id=t.track_id,
-            start_frame=t.start_frame,
-            end_frame=t.end_frame,
-            appearance=vector.tobytes()
-        )
-
         # Acquire lock
         with self.lock:
+
+            # Parse TrackletIn obj into Tracklet db row
+            key = (t.camera_id, t.track_id)
+            vector = np.asarray(t.appearance, dtype=np.float32)
+            tracklet_row = Tracklet(
+                camera_id=t.camera_id,
+                track_id=t.track_id,
+                start_frame=t.start_frame,
+                end_frame=t.end_frame,
+                appearance=vector.tobytes()
+            )
+
+            # Retrieve top k candidates (tracklets that ended before this one started)
+            candidates = self.index.search(t.start_frame, vector)
+
+            # Initialize Belief db rows: one per candidate, weighted by similarity
+            belief_rows = [
+                Belief(
+                    source="center",
+                    earlier_camera=cand_key[0],
+                    earlier_track=cand_key[1],
+                    later_camera=t.camera_id,
+                    later_track=t.track_id,
+                    weight=sim,
+                )
+                for cand_key, sim in candidates
+            ]
+
             # Start session
             with Session(engine) as session:
                 # Check that the row doesn't exist already
@@ -74,11 +92,16 @@ class TupleCenter:
                     raise DuplicateTrackletError(key)
 
                 # Write
-                session.add(row)
+                session.add(tracklet_row)
+                for belief_row in belief_rows:
+                    session.add(belief_row)
                 session.commit()
 
-            # Insert tracklet into candidate index
+            # Update candidate index and belief graph
             self.index.add(key, t.end_frame, vector)
+            self.graph.add_tracklet(key)
+            for cand_key, sim in candidates:
+                self.graph.add_belief(cand_key, key, sim)
 
         # Return primary key
         return {'camera_id': t.camera_id, "track_id": t.track_id}
@@ -91,6 +114,3 @@ class TupleCenter:
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
-
-
-

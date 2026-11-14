@@ -58,4 +58,6 @@ class CandidateIndex:
         top_k = candidates[:self.k]
 
         log.debug("search start=%s -> %d/%d, best=%s", start, len(top_k), len(idx), top_k[0] if top_k else None)
+
+        # Return candidates and similarities
         return top_k

@@ -1422,6 +1422,7 @@ dependencies = [
 [package.dev-dependencies]
 center = [
     { name = "fastapi" },
+    { name = "networkx" },
     { name = "numpy" },
     { name = "sqlmodel" },
     { name = "uvicorn" },
@@ -1448,6 +1449,7 @@ requires-dist = [{ name = "httpx" }]
 [package.metadata.requires-dev]
 center = [
     { name = "fastapi" },
+    { name = "networkx", specifier = ">=3.6.1" },
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "sqlmodel", specifier = ">=0.0.48" },
     { name = "uvicorn" },
