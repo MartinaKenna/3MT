@@ -1,33 +1,48 @@
 """Matcher agent entry point."""
 
+import logging
+import time
+import httpx
+
+log = logging.getLogger(__name__)
+
 
 class Matcher:
     """Matcher agent.
 
-    Pass a tuple center client at initialization time.
+    The matcher periodically asks the tuple center for the edges to review.
     """
 
-    def __init__(self, client):
-        self.client = client
+    def __init__(self, client, poll_interval):
+        self.client = client # Tuple center client
+        self.poll_interval = poll_interval
+
+    def step(self):
+        """Ask the tuple center for the edges to review."""
+        edges = self.client.review()
+        log.info('%d edges to review', len(edges))
+        return edges
 
     def run(self):
-        """Check that the tuple center is reachable."""
-        return self.client.health()
+        """Poll the tuple center forever."""
+        while True:
+            try:
+                self.step()
+            except httpx.HTTPError as error:
+                log.warning('Tuple center request failed: %s', error)
+            time.sleep(self.poll_interval)
 
 
 if __name__ == "__main__":
-    import logging
     import os
 
     from threemt.tuple_center.client import TupleCenterClient
 
-    # Attach a stderr handler to the root logger
-    # We set it here because this file is the matcher entry point
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
-    log = logging.getLogger(__name__)
 
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
+    POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "5"))
 
     with TupleCenterClient(url=TUPLE_CENTER_URL) as client:
-        matcher = Matcher(client)
-        log.info('Tuple center health: %s', matcher.run())
+        matcher = Matcher(client, POLL_INTERVAL)
+        matcher.run()

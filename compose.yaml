@@ -1,12 +1,12 @@
 services:
-  
+
   tuple-center:
     build:
       context: .
       dockerfile: docker/tuple-center.Dockerfile
     image: tuple-center
     environment:
-      LOG_LEVEL: DEBUG
+      LOG_LEVEL: INFO
     user: "1000:1000"
     ports:
       - "127.0.0.1:8000:8000"
@@ -23,7 +23,7 @@ services:
 
   matcher:
     environment:
-      LOG_LEVEL: WARNING
+      LOG_LEVEL: INFO
       TUPLE_CENTER_URL: "http://tuple-center:8000"
     build:
       context: .
@@ -43,7 +43,7 @@ services:
     environment:
       CAMERA_ID: cam1
       SRC_PATH: data/cam1.mp4
-      LOG_LEVEL: WARNING
+      LOG_LEVEL: INFO
       TUPLE_CENTER_URL: "http://tuple-center:8000"
     user: "1000:1000"
     gpus: all
@@ -55,128 +55,23 @@ services:
       tuple-center:
         condition: service_healthy
 
-  # camera2:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/camera.Dockerfile
-  #   image: camera
-  #   command: ["python", "-m", "threemt.camera.camera"]
-  #   environment:
-  #     CAMERA_ID: cam2
-  #     SRC_PATH: data/cam2.mp4
-  #     LOG_LEVEL: WARNING
-  #     TUPLE_CENTER_URL: "http://tuple-center:8000"
-  #   user: "1000:1000"
-  #   gpus: all
-  #   volumes:
-  #     - ./data:/app/data:ro
-  #     - ./models:/app/models:ro
-  #     - ./output:/app/output
-  #   depends_on:
-  #     tuple-center:
-  #       condition: service_healthy
-
-  # camera3:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/camera.Dockerfile
-  #   image: camera
-  #   command: ["python", "-m", "threemt.camera.camera"]
-  #   environment:
-  #     CAMERA_ID: cam3
-  #     SRC_PATH: data/cam3.mp4
-  #     LOG_LEVEL: WARNING
-  #     TUPLE_CENTER_URL: "http://tuple-center:8000"
-  #   user: "1000:1000"
-  #   gpus: all
-  #   volumes:
-  #     - ./data:/app/data:ro
-  #     - ./models:/app/models:ro
-  #     - ./output:/app/output
-  #   depends_on:
-  #     tuple-center:
-  #       condition: service_healthy
-
-  # camera4:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/camera.Dockerfile
-  #   image: camera
-  #   command: ["python", "-m", "threemt.camera.camera"]
-  #   environment:
-  #     CAMERA_ID: cam4
-  #     SRC_PATH: data/cam4.mp4
-  #     LOG_LEVEL: WARNING
-  #     TUPLE_CENTER_URL: "http://tuple-center:8000"
-  #   user: "1000:1000"
-  #   gpus: all
-  #   volumes:
-  #     - ./data:/app/data:ro
-  #     - ./models:/app/models:ro
-  #     - ./output:/app/output
-  #   depends_on:
-  #     tuple-center:
-  #       condition: service_healthy
-
-  # camera5:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/camera.Dockerfile
-  #   image: camera
-  #   command: ["python", "-m", "threemt.camera.camera"]
-  #   environment:
-  #     CAMERA_ID: cam5
-  #     SRC_PATH: data/cam5.mp4
-  #     LOG_LEVEL: WARNING
-  #     TUPLE_CENTER_URL: "http://tuple-center:8000"
-  #   user: "1000:1000"
-  #   gpus: all
-  #   volumes:
-  #     - ./data:/app/data:ro
-  #     - ./models:/app/models:ro
-  #     - ./output:/app/output
-  #   depends_on:
-  #     tuple-center:
-  #       condition: service_healthy
-
-  # camera6:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/camera.Dockerfile
-  #   image: camera
-  #   command: ["python", "-m", "threemt.camera.camera"]
-  #   environment:
-  #     CAMERA_ID: cam6
-  #     SRC_PATH: data/cam6.mp4
-  #     LOG_LEVEL: WARNING
-  #     TUPLE_CENTER_URL: "http://tuple-center:8000"
-  #   user: "1000:1000"
-  #   gpus: all
-  #   volumes:
-  #     - ./data:/app/data:ro
-  #     - ./models:/app/models:ro
-  #     - ./output:/app/output
-  #   depends_on:
-  #     tuple-center:
-  #       condition: service_healthy
-
-  # camera7:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/camera.Dockerfile
-  #   image: camera
-  #   command: ["python", "-m", "threemt.camera.camera"]
-  #   environment:
-  #     CAMERA_ID: cam7
-  #     SRC_PATH: data/cam7.mp4
-  #     LOG_LEVEL: WARNING
-  #     TUPLE_CENTER_URL: "http://tuple-center:8000"
-  #   user: "1000:1000"
-  #   gpus: all
-  #   volumes:
-  #     - ./data:/app/data:ro
-  #     - ./models:/app/models:ro
-  #     - ./output:/app/output
-  #   depends_on:
-  #     tuple-center:
-  #       condition: service_healthy
+  camera3:
+    build:
+      context: .
+      dockerfile: docker/camera.Dockerfile
+    image: camera
+    command: ["python", "-m", "threemt.camera.camera"]
+    environment:
+      CAMERA_ID: cam3
+      SRC_PATH: data/cam3.mp4
+      LOG_LEVEL: INFO
+      TUPLE_CENTER_URL: "http://tuple-center:8000"
+    user: "1000:1000"
+    gpus: all
+    volumes:
+      - ./data:/app/data:ro
+      - ./models:/app/models:ro
+      - ./output:/app/output
+    depends_on:
+      tuple-center:
+        condition: service_healthy

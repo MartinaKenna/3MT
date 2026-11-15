@@ -13,13 +13,20 @@ class BeliefGraph:
     def __init__(self):
         self.g = nx.Graph()
 
+        # Cached frustrated edges
+        # The cache is set to None at initialization and when the graph is modified
+        # to signal that the frustrated edges need to be recomputed.
+        self.frustrated_cache = None
+
     def add_tracklet(self, key):
         """Add node to graph."""
         self.g.add_node(key)
+        self.frustrated_cache = None
 
     def add_belief(self, key_a, key_b, weight, source):
         """Add an edge to the graph, remembering which source produced it."""
         self.g.add_edge(key_a, key_b, weight=weight, source=source)
+        self.frustrated_cache = None
 
     def stats(self):
         """Return number of nodes and number of edges."""
@@ -38,19 +45,25 @@ class BeliefGraph:
         The edges are returned as (key_a, key_b, weight, source).
         An edge is frustrated when it disagrees with the clustering.
         All edges take pare in the clustering.
+
+        The result is cached until the graph is modified.
         """
-        clusters, _ = self.cluster()
-        cluster_of = {n: i for i, c in enumerate(clusters) for n in c}
-        frustrated = []
-        for a, b, data in self.g.edges(data=True):
-            # Only keep the center's edges
-            if data["source"] != "center":
-                continue
+        if self.frustrated_cache is not None:
+            return self.frustrated_cache
+        else:
+            clusters, _ = self.cluster()
+            cluster_of = {n: i for i, c in enumerate(clusters) for n in c}
+            frustrated = []
+            for a, b, data in self.g.edges(data=True):
+                # Only keep the center's edges
+                if data["source"] != "center":
+                    continue
 
-            believed_same = data["weight"] > 0
-            clustered_same = cluster_of[a] == cluster_of[b]
+                believed_same = data["weight"] > 0
+                clustered_same = cluster_of[a] == cluster_of[b]
 
-            if believed_same != clustered_same:
-                frustrated.append((a, b, data["weight"], data["source"]))
+                if believed_same != clustered_same:
+                    frustrated.append((a, b, data["weight"], data["source"]))
 
-        return frustrated
+            self.frustrated_cache = frustrated
+            return frustrated

@@ -81,7 +81,7 @@ class TrackletBuilder:
             camera_id=tracklet.camera_id,
             track_id=tracklet.track_id,
             start_frame=tracklet.frame_ids[0],
-            end_frame=tracklet.frame_ids[1],
+            end_frame=tracklet.frame_ids[-1],
             appearance=tracklet.appearance,
         )
     
