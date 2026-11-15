@@ -13,24 +13,38 @@ class Matcher:
     The matcher periodically asks the tuple center for the edges to review.
     """
 
-    def __init__(self, client, poll_interval):
-        self.client = client # Tuple center client
+    def __init__(self, client, poll_interval, batch_size):
+        # Tuple center client
+        self.client = client
+
         self.poll_interval = poll_interval
-        self.num_edges = None # Number of edges at the last poll
+
+        # Edges to process before asking for the list again
+        self.batch_size = batch_size
 
     def step(self):
-        """Ask the tuple center for the edges to review.
-
-        Logs the number of edges only when it changes.
-        """
+        """Get review list and review batch."""
         edges = self.client.review()
-        if len(edges) != self.num_edges:
-            log.info('%d edges to review', len(edges))
-            self.num_edges = len(edges)
-        # Prototype: confirm every belief
-        for edge in edges:
-            self.client.add_belief("matcher", edge["a"], edge["b"], edge["weight"])
+        log.info('%d edges to review', len(edges))
+
+        selected = self.select_edges(edges)
+        log.info('%d edges to process', len(selected))
+
+        for edge in selected:
+            weight = self.process_edge(edge)
+            self.client.add_belief("matcher", edge["a"], edge["b"], weight)
+
         return edges
+
+    def process_edge(self, edge):
+        """Return the matcher's belief weight for the edge."""
+        # Prototype: confirm the belief of the center
+        return edge["weight"]
+
+    def select_edges(self, edges):
+        """Select the edges to process."""
+        # Prototype: select edges closer to 0
+        return sorted(edges, key=lambda edge: abs(edge["weight"]))[:self.batch_size]
 
     def run(self):
         """Poll the tuple center forever."""
@@ -53,7 +67,8 @@ if __name__ == "__main__":
 
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "5"))
+    BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "10"))
 
     with TupleCenterClient(url=TUPLE_CENTER_URL) as client:
-        matcher = Matcher(client, POLL_INTERVAL)
+        matcher = Matcher(client, POLL_INTERVAL, BATCH_SIZE)
         matcher.run()
