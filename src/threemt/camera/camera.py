@@ -81,6 +81,8 @@ if __name__ == "__main__":
     # Attach a stderr handler to the root logger
     # We set it here because this file is the camera entry point
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
+    # Disable httpx logs
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     CAMERA_ID = os.environ.get('CAMERA_ID', 'cam1')
     SRC_PATH = os.environ.get('SRC_PATH', 'data/cam1.mp4')

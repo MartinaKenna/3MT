@@ -16,11 +16,17 @@ class Matcher:
     def __init__(self, client, poll_interval):
         self.client = client # Tuple center client
         self.poll_interval = poll_interval
+        self.num_edges = None # Number of edges at the last poll
 
     def step(self):
-        """Ask the tuple center for the edges to review."""
+        """Ask the tuple center for the edges to review.
+
+        Logs the number of edges only when it changes.
+        """
         edges = self.client.review()
-        log.info('%d edges to review', len(edges))
+        if len(edges) != self.num_edges:
+            log.info('%d edges to review', len(edges))
+            self.num_edges = len(edges)
         return edges
 
     def run(self):
@@ -39,6 +45,8 @@ if __name__ == "__main__":
     from threemt.tuple_center.client import TupleCenterClient
 
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
+    # Disable httpx logs
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "5"))

@@ -15,6 +15,8 @@ from threemt.tuple_center.center import TupleCenter, DuplicateTrackletError, Tra
 # Attach a stderr handler to the root logger
 # We set it here because this file is the tuple center entry point
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
+# Disable uvicorn logs
+logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
 # Initialize tuple center
 
