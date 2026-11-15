@@ -33,14 +33,20 @@ class BeliefGraph:
         return cluster_correlation_search(self.g)
 
     def get_frustrated_edges(self):
-        """Cluster and return the frustrated edges, as (key_a, key_b, weight, source).
+        """Cluster and return the frustrated edges from the center.
 
+        The edges are returned as (key_a, key_b, weight, source).
         An edge is frustrated when it disagrees with the clustering.
+        All edges take pare in the clustering.
         """
         clusters, _ = self.cluster()
         cluster_of = {n: i for i, c in enumerate(clusters) for n in c}
         frustrated = []
         for a, b, data in self.g.edges(data=True):
+            # Only keep the center's edges
+            if data["source"] != "center":
+                continue
+
             believed_same = data["weight"] > 0
             clustered_same = cluster_of[a] == cluster_of[b]
 

@@ -79,10 +79,9 @@ class TupleCenter:
             candidates = self.index.search(t.start_frame, vector)
 
             # Initialize Belief db rows: one per candidate, weighted by similarity
-            source = "center"
             belief_rows = [
                 Belief(
-                    source=source,
+                    source='center',
                     earlier_camera=cand_key[0],
                     earlier_track=cand_key[1],
                     later_camera=t.camera_id,
@@ -110,14 +109,14 @@ class TupleCenter:
             # The DB keeps the raw similarity; the graph gets the signed weight
             for cand_key, sim in candidates:
                 self.graph.add_belief(
-                    cand_key, key, self.belief_scale * sim + self.belief_bias, source
+                    cand_key, key, self.belief_scale * sim + self.belief_bias, 'center'
                 )
 
         # Return primary key
         return {'camera_id': t.camera_id, "track_id": t.track_id}
 
     def review(self):
-        """Return the frustrated edges of the belief graph, for human review."""
+        """Return the frustrated edges for matcher's review."""
         # Hold the lock so the graph isn't modified while it is clustered
         with self.lock:
             edges = self.graph.get_frustrated_edges()
