@@ -1,6 +1,9 @@
 """Camera agent entry point."""
 
-from tqdm import tqdm
+import logging
+
+log = logging.getLogger(__name__)
+
 
 class Camera:
     """Camera perception pipeline: detection, reID, tracking and tracklets."""
@@ -45,16 +48,21 @@ class Camera:
         if self.visualizer is not None:
             self.visualizer.write(frame, tracks)
 
-    def run(self):
-        """Run perception step on each frame of the source."""
-        for idx, frame in tqdm(self.source, total=len(self.source)):
+    def run(self, log_every=100):
+        """Run perception step on each frame of the source.
+
+        Logs progress every `log_every` frames.
+        """
+        total = len(self.source)
+        for count, (idx, frame) in enumerate(self.source, start=1):
             self.step(idx, frame)
+            if count % log_every == 0 or count == total:
+                log.info('Processed %d/%d frames', count, total)
 
 
 if __name__ == "__main__":
     # Run the camera using a video as the source.
 
-    import logging
     import os
 
     from threemt.camera.source import VideoSource as Source
@@ -73,7 +81,6 @@ if __name__ == "__main__":
     # Attach a stderr handler to the root logger
     # We set it here because this file is the camera entry point
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
-    log = logging.getLogger(__name__)
 
     CAMERA_ID = os.environ.get('CAMERA_ID', 'cam1')
     SRC_PATH = os.environ.get('SRC_PATH', 'data/cam1.mp4')

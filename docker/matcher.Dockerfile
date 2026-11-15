@@ -16,9 +16,8 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-grou
 
 # Copy code
 COPY src ./src
-COPY scripts ./scripts
 
 # Install the threemt package
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group matcher
 
-CMD ["python", "scripts/run_matcher.py"]
+CMD ["python", "-m", "threemt.matcher.matcher"]

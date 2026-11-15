@@ -21,6 +21,19 @@ services:
       timeout: 3s
       retries: 3
 
+  matcher:
+    environment:
+      LOG_LEVEL: WARNING
+      TUPLE_CENTER_URL: "http://tuple-center:8000"
+    build:
+      context: .
+      dockerfile: docker/matcher.Dockerfile
+    image: matcher
+    user: "1000:1000"
+    depends_on:
+      tuple-center:
+        condition: service_healthy
+
   camera1:
     environment:
       CAMERA_ID: cam1
