@@ -72,7 +72,7 @@ if __name__ == "__main__":
 
     # Attach a stderr handler to the root logger
     # We set it here because this file is the camera entry point
-    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
+    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
     log = logging.getLogger(__name__)
 
     CAMERA_ID = os.environ.get('CAMERA_ID', 'cam1')

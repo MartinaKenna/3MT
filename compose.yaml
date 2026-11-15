@@ -24,6 +24,7 @@ services:
   camera1:
     environment:
       CAMERA_ID: cam1
+      LOG_LEVEL: WARNING
       SRC_PATH: data/cam1.mp4
       TUPLE_CENTER_URL: "http://tuple-center:8000"
     build:
