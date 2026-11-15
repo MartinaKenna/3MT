@@ -20,7 +20,6 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-proj
 
 # Copy code 
 COPY src ./src
-COPY scripts ./scripts
 
 # Install threemt package
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group perception
@@ -32,4 +31,4 @@ ENV HOME=/tmp \
     YOLO_CONFIG_DIR=/tmp/ultralytics
 
 
-CMD ["python", "scripts/run_camera.py"]
+CMD ["python", "-m", "threemt.camera.camera"]

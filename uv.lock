@@ -1442,6 +1442,9 @@ center = [
     { name = "sqlmodel" },
     { name = "uvicorn" },
 ]
+matcher = [
+    { name = "numpy" },
+]
 perception = [
     { name = "boxmot" },
     { name = "numpy" },
@@ -1470,6 +1473,7 @@ center = [
     { name = "sqlmodel", specifier = ">=0.0.48" },
     { name = "uvicorn" },
 ]
+matcher = [{ name = "numpy", specifier = ">=2.4.6" }]
 perception = [
     { name = "boxmot", specifier = ">=25.0.0" },
     { name = "numpy", specifier = ">=2.4.6" },

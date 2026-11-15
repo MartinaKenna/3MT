@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
-from threemt.tuples.center import TupleCenter, DuplicateTrackletError, TrackletIn
+from threemt.tuple_center.center import TupleCenter, DuplicateTrackletError, TrackletIn
 
 # Attach a stderr handler to the root logger
 # We set it here because this file is the tuple center entry point

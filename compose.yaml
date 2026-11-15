@@ -24,12 +24,13 @@ services:
   camera1:
     environment:
       CAMERA_ID: cam1
+      SRC_PATH: data/cam1.mp4
       TUPLE_CENTER_URL: "http://tuple-center:8000"
     build:
       context: .
       dockerfile: docker/camera.Dockerfile
     image: camera
-    command: ["python", "scripts/run_camera.py"]
+    command: ["python", "-m", "threemt.camera.camera"]
     user: "1000:1000"
     gpus: all
     volumes:

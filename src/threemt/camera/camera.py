@@ -1,0 +1,111 @@
+"""Camera agent entry point."""
+
+from tqdm import tqdm
+
+class Camera:
+    """Camera perception pipeline: detection, reID, tracking and tracklets."""
+
+    def __init__(
+        self,
+        source,
+        detector,
+        reid_model,
+        tracker,
+        tracklet_builder,
+        frame_store,
+        visualizer=None
+    ):
+        self.source = source
+        self.detector = detector
+        self.reid_model = reid_model
+        self.tracker = tracker
+        self.tracklet_builder = tracklet_builder
+        self.frame_store = frame_store
+        self.visualizer = visualizer
+
+    def step(self, idx, frame):
+        """Run perception step on a single frame of the source."""
+        # Save frame
+        self.frame_store.write(idx, frame)
+
+        # Detect people
+        detections = self.detector.detect(frame)
+
+        # Compute reid embeddings
+        boxes = detections[:, :4]
+        reid_embeddings = self.reid_model.embed(frame, boxes)
+
+        # Update tracks
+        tracks = self.tracker.update(frame, detections, reid_embeddings)
+
+        # Update tracklet_builder
+        self.tracklet_builder.update(idx, tracks, reid_embeddings)
+
+        # Visualize tracks
+        if self.visualizer is not None:
+            self.visualizer.write(frame, tracks)
+
+    def run(self):
+        """Run perception step on each frame of the source."""
+        for idx, frame in tqdm(self.source, total=len(self.source)):
+            self.step(idx, frame)
+
+
+if __name__ == "__main__":
+    # Run the camera using a video as the source.
+
+    import logging
+    import os
+
+    from threemt.camera.source import VideoSource as Source
+    from threemt.camera.frames import ImageFrameStore
+    from threemt.camera.tracklet_store import TrackletStore
+    from threemt.camera.detector import (
+            YOLODetector as Detector,
+            LatencyDetector as Latency
+    )
+    from threemt.camera.tracker import BotSortTracker as Tracker
+    from threemt.camera.reid import OSNetReID
+    from threemt.camera.tracklet_builder import TrackletBuilder
+    from threemt.camera.visualizer import Visualizer
+    from threemt.tuple_center.client import TupleCenterClient
+
+    # Attach a stderr handler to the root logger
+    # We set it here because this file is the camera entry point
+    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
+    log = logging.getLogger(__name__)
+
+    CAMERA_ID = os.environ.get('CAMERA_ID', 'cam1')
+    SRC_PATH = os.environ.get('SRC_PATH', 'data/cam1.mp4')
+    MODEL_PATH = os.environ.get('MODEL_PATH', 'models/yolo_ft_wildtrack_qat.engine')
+    PATIENCE = int(os.environ.get('PATIENCE', '30'))
+    OUTPUT_PATH = f'output/visualization/{CAMERA_ID}_annotated.mp4'
+    FRAME_STORE_PATH = f'output/{CAMERA_ID}/frames'
+    TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
+    TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
+
+    with (
+        Source(video_path=SRC_PATH, max_frames=1000) as source,
+        ImageFrameStore(path=FRAME_STORE_PATH) as frame_store,
+        Visualizer(output_path=OUTPUT_PATH, fps=source.fps) as visualizer,
+        TrackletStore(path=TRACKLET_STORE_PATH) as tracklet_store,
+        TupleCenterClient(url=TUPLE_CENTER_URL) as tuple_center_client,
+        TrackletBuilder(CAMERA_ID, PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
+    ):
+        detector = Latency(Detector(weights=MODEL_PATH))
+        reid_model = OSNetReID()
+        tracker = Tracker(patience=PATIENCE)
+
+        log.info('Running pipeline from src at %s, reading at %s fps', SRC_PATH, source.fps)
+        log.info('Writing output to %s', OUTPUT_PATH)
+
+        camera = Camera(
+            source,
+            detector,
+            reid_model,
+            tracker,
+            tracklet_builder,
+            frame_store=frame_store,
+            visualizer=visualizer
+        )
+        camera.run()

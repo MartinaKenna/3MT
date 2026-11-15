@@ -27,6 +27,9 @@ center = [
     "networkx>=3.6.1",
     "correlation-clustering>=2.0.0",
 ]
+matcher = [
+    "numpy>=2.4.6",
+]
 train = [
     "nvidia-modelopt>=0.47.0",
 ]

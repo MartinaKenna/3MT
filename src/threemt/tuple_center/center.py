@@ -6,9 +6,9 @@ import numpy as np
 
 from sqlmodel import SQLModel, Session
 
-from threemt.tuples.candidates import CandidateIndex
-from threemt.tuples.graph import BeliefGraph
-from threemt.tuples.db import Belief, Tracklet, init_db, close_db, engine
+from threemt.tuple_center.candidates import CandidateIndex
+from threemt.tuple_center.graph import BeliefGraph
+from threemt.tuple_center.db import Belief, Tracklet, init_db, close_db, engine
 
 # Define data models (used by the FastAPI)
 
