@@ -17,9 +17,9 @@ class BeliefGraph:
         """Add node to graph."""
         self.g.add_node(key)
 
-    def add_belief(self, key_a, key_b, weight):
-        """Add an edge to the graph."""
-        self.g.add_edge(key_a, key_b, weight=weight)
+    def add_belief(self, key_a, key_b, weight, source):
+        """Add an edge to the graph, remembering which source produced it."""
+        self.g.add_edge(key_a, key_b, weight=weight, source=source)
 
     def stats(self):
         """Return number of nodes and number of edges."""
@@ -33,18 +33,18 @@ class BeliefGraph:
         return cluster_correlation_search(self.g)
 
     def get_frustrated_edges(self):
-        """Cluster and return the frustrated edges, as (key_a, key_b, weight).
+        """Cluster and return the frustrated edges, as (key_a, key_b, weight, source).
 
         An edge is frustrated when it disagrees with the clustering.
         """
         clusters, _ = self.cluster()
         cluster_of = {n: i for i, c in enumerate(clusters) for n in c}
         frustrated = []
-        for a, b, weight in self.g.edges(data="weight"):
-            believed_same = weight > 0
+        for a, b, data in self.g.edges(data=True):
+            believed_same = data["weight"] > 0
             clustered_same = cluster_of[a] == cluster_of[b]
 
             if believed_same != clustered_same:
-                frustrated.append((a, b, weight))
+                frustrated.append((a, b, data["weight"], data["source"]))
 
         return frustrated

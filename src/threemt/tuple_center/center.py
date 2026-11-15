@@ -79,9 +79,10 @@ class TupleCenter:
             candidates = self.index.search(t.start_frame, vector)
 
             # Initialize Belief db rows: one per candidate, weighted by similarity
+            source = "center"
             belief_rows = [
                 Belief(
-                    source="center",
+                    source=source,
                     earlier_camera=cand_key[0],
                     earlier_track=cand_key[1],
                     later_camera=t.camera_id,
@@ -109,7 +110,7 @@ class TupleCenter:
             # The DB keeps the raw similarity; the graph gets the signed weight
             for cand_key, sim in candidates:
                 self.graph.add_belief(
-                    cand_key, key, self.belief_scale * sim + self.belief_bias
+                    cand_key, key, self.belief_scale * sim + self.belief_bias, source
                 )
 
         # Return primary key
@@ -125,8 +126,9 @@ class TupleCenter:
                 "a": {"camera_id": a[0], "track_id": a[1]},
                 "b": {"camera_id": b[0], "track_id": b[1]},
                 "weight": w,
+                "source": source,
             }
-            for a, b, w in edges
+            for a, b, w, source in edges
         ]
 
     # Context manager
