@@ -39,6 +39,17 @@ class TupleCenterClient:
         response.raise_for_status()
 
 
+    def add_belief(self, source, a, b, weight):
+        """Post a belief about two tracklets."""
+        response = self.http.post("/beliefs", json={
+            "source": source,
+            "a": a,
+            "b": b,
+            "weight": float(weight),
+        })
+        response.raise_for_status()
+
+
     def review(self):
         """Ask for tracklets matchings to review."""
         response = self.http.get("/review")

@@ -10,7 +10,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
-from threemt.tuple_center.center import TupleCenter, DuplicateTrackletError, TrackletIn
+from threemt.tuple_center.center import (
+    TupleCenter,
+    DuplicateTrackletError,
+    UnknownTrackletError,
+    TrackletIn,
+    BeliefIn,
+)
 
 # Attach a stderr handler to the root logger
 # We set it here because this file is the tuple center entry point
@@ -61,6 +67,14 @@ def add_tracklet(t: TrackletIn):
         return center.add_tracklet(t)
     except DuplicateTrackletError:
         raise HTTPException(status_code=409, detail='Duplicate tracklet!')
+
+@app.post("/beliefs", status_code=201)
+def add_belief(b: BeliefIn):
+    """Add a belief about two tracklets."""
+    try:
+        center.add_belief(b)
+    except UnknownTrackletError:
+        raise HTTPException(status_code=404, detail='Unknown tracklet!')
 
 @app.get("/review")
 def review():

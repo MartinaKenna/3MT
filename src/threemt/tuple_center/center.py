@@ -21,10 +21,27 @@ class TrackletIn(SQLModel):
     appearance: list[float]
 
 
+class TrackletKey(SQLModel):
+    """FastAPI model for the primary key of a tracklet."""
+    camera_id: str
+    track_id: int
+
+
+class BeliefIn(SQLModel):
+    """FastAPI model for an incoming belief about two tracklets."""
+    source: str
+    a: TrackletKey
+    b: TrackletKey
+    weight: float
+
+
 # ERROR
 
 class DuplicateTrackletError(Exception):
     """The tracklet is already in the tuple center."""
+
+class UnknownTrackletError(Exception):
+    """The tracklet is not in the tuple center."""
 
 # CORE SERVICE
 
@@ -114,6 +131,41 @@ class TupleCenter:
 
         # Return primary key
         return {'camera_id': t.camera_id, "track_id": t.track_id}
+
+    def add_belief(self, b):
+        """Insert a belief about two tracklets already in the tuple center."""
+        key_a = (b.a.camera_id, b.a.track_id)
+        key_b = (b.b.camera_id, b.b.track_id)
+
+        with self.lock:
+            with Session(engine) as session:
+                # Check that both tracklets exist
+                tracklet_a = session.get(Tracklet, key_a)
+                tracklet_b = session.get(Tracklet, key_b)
+                if tracklet_a is None:
+                    raise UnknownTrackletError(key_a)
+                if tracklet_b is None:
+                    raise UnknownTrackletError(key_b)
+
+                # The earlier tracklet is the one that ended first
+                if tracklet_b.end_frame < tracklet_a.end_frame:
+                    key_a, key_b = key_b, key_a
+
+                # Write
+                session.add(
+                    Belief(
+                        source=b.source,
+                        earlier_camera=key_a[0],
+                        earlier_track=key_a[1],
+                        later_camera=key_b[0],
+                        later_track=key_b[1],
+                        weight=b.weight,
+                    )
+                )
+                session.commit()
+
+            # Update belief graph
+            self.graph.add_belief(key_a, key_b, b.weight, b.source)
 
     def review(self):
         """Return the frustrated edges for matcher's review."""

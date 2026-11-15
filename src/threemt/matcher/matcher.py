@@ -27,6 +27,9 @@ class Matcher:
         if len(edges) != self.num_edges:
             log.info('%d edges to review', len(edges))
             self.num_edges = len(edges)
+        # Prototype: confirm every belief
+        for edge in edges:
+            self.client.add_belief("matcher", edge["a"], edge["b"], edge["weight"])
         return edges
 
     def run(self):
