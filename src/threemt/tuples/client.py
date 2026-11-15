@@ -1,4 +1,4 @@
-"""Tuple center client. 
+"""Tuple center client.
 
 
 Used by both camera and matcher agents to read and write into the center.
@@ -37,7 +37,14 @@ class TupleCenterClient:
             "appearance": np.asarray(appearance, dtype=np.float32).tolist(),
         })
         response.raise_for_status()
-        
+
+
+    def review(self):
+        """Ask for tracklets matchings to review."""
+        response = self.http.get("/review")
+        response.raise_for_status()
+        return response.json()
+
 
     # Context manager protocol
 

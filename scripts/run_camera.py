@@ -1,17 +1,17 @@
 """Run the perception pipeline using a video as the source."""
 
 from threemt.perception.pipeline import PerceptionPipeline
-from threemt.perception.data.source import VideoSource as Source
-from threemt.perception.data.frames import ImageFrameStore
-from threemt.perception.data.tracklets import TrackletStore 
-from threemt.perception.detection.detector import (
+from threemt.perception.source import VideoSource as Source
+from threemt.perception.frames import ImageFrameStore
+from threemt.perception.tracklet_store import TrackletStore 
+from threemt.perception.detector import (
         YOLODetector as Detector,
         LatencyDetector as Latency
 )
-from threemt.perception.tracking.tracker import BotSortTracker as Tracker
-from threemt.perception.reid.reid_model import OSNetReID
-from threemt.perception.tracking.tracklet import TrackletBuilder
-from threemt.perception.visualization.visualizer import Visualizer
+from threemt.perception.tracker import BotSortTracker as Tracker
+from threemt.perception.reid import OSNetReID
+from threemt.perception.tracklet_builder import TrackletBuilder
+from threemt.perception.visualizer import Visualizer
 from threemt.tuples.client import TupleCenterClient
 
 import os
