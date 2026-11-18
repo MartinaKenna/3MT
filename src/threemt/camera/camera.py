@@ -77,6 +77,7 @@ if __name__ == "__main__":
     from threemt.camera.tracklet_builder import TrackletBuilder
     from threemt.camera.visualizer import Visualizer
     from threemt.tuple_center.client import TupleCenterClient
+    from threemt.camera.server import create_app, start_server
 
     # Attach a stderr handler to the root logger
     # We set it here because this file is the camera entry point
@@ -92,6 +93,14 @@ if __name__ == "__main__":
     FRAME_STORE_PATH = f'output/{CAMERA_ID}/frames'
     TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
+    CAMERA_PORT = int(os.environ.get('CAMERA_PORT', '8001'))
+
+    # Start the camera HTTP server
+    app = create_app(camera_id=CAMERA_ID)
+    start_server(
+        app,
+        port=CAMERA_PORT,
+    )
 
     with (
         Source(video_path=SRC_PATH, max_frames=1000) as source,

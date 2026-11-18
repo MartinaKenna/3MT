@@ -1447,6 +1447,7 @@ matcher = [
 ]
 perception = [
     { name = "boxmot" },
+    { name = "fastapi" },
     { name = "numpy" },
     { name = "opencv-python" },
     { name = "pillow" },
@@ -1456,6 +1457,7 @@ perception = [
     { name = "torchvision" },
     { name = "tqdm" },
     { name = "ultralytics" },
+    { name = "uvicorn" },
 ]
 train = [
     { name = "nvidia-modelopt" },
@@ -1476,6 +1478,7 @@ center = [
 matcher = [{ name = "numpy", specifier = ">=2.4.6" }]
 perception = [
     { name = "boxmot", specifier = ">=25.0.0" },
+    { name = "fastapi" },
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "opencv-python", specifier = ">=4.14.0.94" },
     { name = "pillow", specifier = ">=13.0.0" },
@@ -1485,6 +1488,7 @@ perception = [
     { name = "torchvision", specifier = ">=0.26.0", index = "https://download.pytorch.org/whl/cu128" },
     { name = "tqdm", specifier = ">=4.70.1" },
     { name = "ultralytics", specifier = "==8.4.182" },
+    { name = "uvicorn" },
 ]
 train = [{ name = "nvidia-modelopt", specifier = ">=0.47.0" }]
 

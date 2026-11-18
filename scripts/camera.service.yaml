@@ -1,0 +1,19 @@
+  camera-$camera_id:
+$build    image: camera
+    command: ["python", "-m", "threemt.camera.camera"]
+    environment:
+      CAMERA_ID: "$camera_id"
+      SRC_PATH: "data/cameras/$video_name"
+      LOG_LEVEL: INFO
+      TUPLE_CENTER_URL: "http://tuple-center:8000"
+    user: "1000:1000"
+    gpus: all
+    ports:
+      - "127.0.0.1:$host_port:$camera_port"
+    volumes:
+      - ./data:/app/data:ro
+      - ./models:/app/models:ro
+      - ./output:/app/output
+    depends_on:
+      tuple-center:
+        condition: service_healthy

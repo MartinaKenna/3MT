@@ -35,44 +35,5 @@ services:
       tuple-center:
         condition: service_healthy
 
-  camera1:
-    build:
-      context: .
-      dockerfile: docker/camera.Dockerfile
-    image: camera
-    command: ["python", "-m", "threemt.camera.camera"]
-    environment:
-      CAMERA_ID: cam1
-      SRC_PATH: data/cam1.mp4
-      LOG_LEVEL: INFO
-      TUPLE_CENTER_URL: "http://tuple-center:8000"
-    user: "1000:1000"
-    gpus: all
-    volumes:
-      - ./data:/app/data:ro
-      - ./models:/app/models:ro
-      - ./output:/app/output
-    depends_on:
-      tuple-center:
-        condition: service_healthy
-
-  camera3:
-    build:
-      context: .
-      dockerfile: docker/camera.Dockerfile
-    image: camera
-    command: ["python", "-m", "threemt.camera.camera"]
-    environment:
-      CAMERA_ID: cam3
-      SRC_PATH: data/cam3.mp4
-      LOG_LEVEL: INFO
-      TUPLE_CENTER_URL: "http://tuple-center:8000"
-    user: "1000:1000"
-    gpus: all
-    volumes:
-      - ./data:/app/data:ro
-      - ./models:/app/models:ro
-      - ./output:/app/output
-    depends_on:
-      tuple-center:
-        condition: service_healthy
+  # Camera service configurations are generated at run time and placed in compose.cameras.yaml
+  # to accomodate for a variable number of cameras: one per video file in ./data/cameras
