@@ -89,18 +89,12 @@ if __name__ == "__main__":
     SRC_PATH = os.environ.get('SRC_PATH', 'data/cam1.mp4')
     MODEL_PATH = os.environ.get('MODEL_PATH', 'models/yolo_ft_wildtrack_qat.engine')
     PATIENCE = int(os.environ.get('PATIENCE', '30'))
+    MAX_FRAMES = int(os.environ.get('MAX_FRAMES', '16'))
     OUTPUT_PATH = f'output/visualization/{CAMERA_ID}_annotated.mp4'
     FRAME_STORE_PATH = f'output/{CAMERA_ID}/frames'
     TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     CAMERA_PORT = int(os.environ.get('CAMERA_PORT', '8001'))
-
-    # Start the camera HTTP server
-    app = create_app(camera_id=CAMERA_ID)
-    start_server(
-        app,
-        port=CAMERA_PORT,
-    )
 
     with (
         Source(video_path=SRC_PATH, max_frames=1000) as source,
@@ -113,6 +107,15 @@ if __name__ == "__main__":
         detector = Latency(Detector(weights=MODEL_PATH))
         reid_model = OSNetReID()
         tracker = Tracker(patience=PATIENCE)
+
+        # Start the camera HTTP server
+        app = create_app(
+            camera_id=CAMERA_ID,
+            tracklet_store=tracklet_store,
+            frame_store=frame_store,
+            max_frames=MAX_FRAMES,
+        )
+        start_server(app, port=CAMERA_PORT)
 
         log.info('Running pipeline from src at %s, reading at %s fps', SRC_PATH, source.fps)
         log.info('Writing output to %s', OUTPUT_PATH)

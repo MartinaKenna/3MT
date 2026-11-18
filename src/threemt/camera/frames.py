@@ -15,6 +15,23 @@ class FrameStore:
         """Write frame to store."""
         pass
 
+    def read(self, frame_idx):
+        """Read frame. Return None if the frame is not in the store."""
+        pass
+
+    def read_crop(self, frame_idx, box):
+        """Read the part of a frame inside box."""
+        frame = self.read(frame_idx)
+        if frame is None:
+            return None
+
+        height, width = frame.shape[:2]
+        x1, y1, x2, y2 = box
+        x1, x2 = max(0, int(x1)), min(width, int(x2))
+        y1, y2 = max(0, int(y1)), min(height, int(y2))
+
+        return frame[y1:y2, x1:x2]
+
     def close(self):
         """Relase resources."""
         pass
@@ -28,7 +45,7 @@ class FrameStore:
 
 class ImageFrameStore(FrameStore):
     """Save incoming frames as single JPEG images."""
-    
+
     def __init__(self, path, quality=95):
         """Constructor.
 
@@ -43,15 +60,15 @@ class ImageFrameStore(FrameStore):
     def path(self, frame_idx):
         """Return path of frame with given index."""
         return self.dir / f"{frame_idx:06d}.jpg"
-    
+
     def write(self, frame_idx, frame):
         """Write frame."""
         cv2.imwrite(str(self.path(frame_idx)), frame)
-    
+
     def read(self, frame_idx):
-        """Read frame."""
-        cv2.imread(str(self.path(frame_idx)))
-    
+        """Read frame. Return None if the frame is not in the store."""
+        return cv2.imread(str(self.path(frame_idx)))
+
 
 
 class VideoFrameStore(FrameStore):
@@ -68,4 +85,3 @@ class VideoFrameStore(FrameStore):
         """Release writer."""
         if self.writer is not None:
             self.writer.release()
-
