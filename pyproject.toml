@@ -32,6 +32,7 @@ center = [
 matcher = [
     "numpy>=2.4.6",
     "opencv-python-headless>=4.14.0.94",
+    "torch>=2.11.0",
 ]
 train = [
     "nvidia-modelopt>=0.47.0",

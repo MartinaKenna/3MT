@@ -31,6 +31,9 @@ services:
       dockerfile: docker/matcher.Dockerfile
     image: matcher
     user: "1000:1000"
+    gpus: all
+    volumes:
+      - ./models:/app/models:ro
     depends_on:
       tuple-center:
         condition: service_healthy

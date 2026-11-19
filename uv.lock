@@ -1465,6 +1465,7 @@ center = [
 matcher = [
     { name = "numpy" },
     { name = "opencv-python-headless" },
+    { name = "torch" },
 ]
 perception = [
     { name = "boxmot" },
@@ -1499,6 +1500,7 @@ center = [
 matcher = [
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "opencv-python-headless", specifier = ">=4.14.0.94" },
+    { name = "torch", specifier = ">=2.11.0", index = "https://download.pytorch.org/whl/cu128" },
 ]
 perception = [
     { name = "boxmot", specifier = ">=25.0.0" },
