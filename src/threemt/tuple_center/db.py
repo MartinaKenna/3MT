@@ -15,13 +15,13 @@ from sqlmodel import Field, SQLModel, create_engine
 DB_PATH = Path(os.environ.get("TUPLE_STORE", "output/tuple-store.db"))
 OVERWRITE = os.environ.get("OVERWRITE", "1") == "1"
 
-# Define db SCHEMA 
+# Define db SCHEMA
 
 class Tracklet(SQLModel, table=True):
     """Camera bservation."""
     camera_id: str = Field(primary_key=True)
     track_id: int = Field(primary_key=True)
-    # Where the camera serves this tracklet's data
+    # Camera URL used by them matcher to retrieve the full tracklet
     camera_url: str
     # Frame span
     start_frame: int
@@ -33,16 +33,16 @@ class Tracklet(SQLModel, table=True):
 
 class Belief(SQLModel, table=True):
     """Tuple center or matcher belief about identity of observations."""
-    id: int | None = Field(default=None, primary_key=True)    
+    id: int | None = Field(default=None, primary_key=True)
     # Who holds the belief: `center` or `matcher`
-    source: str                                               
+    source: str
     # Tracklet a
     earlier_camera: str
     earlier_track: int
     # Tracklet b
     later_camera: str
     later_track: int
-    # Strength of beliefe, a.k.a. weight of the correspondet edge in the belief graph 
+    # Strength of beliefe, a.k.a. weight of the correspondet edge in the belief graph
     weight: float
     # Time stamp
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

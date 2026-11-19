@@ -174,10 +174,16 @@ class TupleCenter:
         # Hold the lock so the graph isn't modified while it is clustered
         with self.lock:
             edges = self.graph.get_frustrated_edges()
+            # Look up where each camera serves its tracklets
+            with Session(engine) as session:
+                urls = {
+                    key: session.get(Tracklet, key).camera_url
+                    for key in {k for a, b, _, _ in edges for k in (a, b)}
+                }
         return [
             {
-                "a": {"camera_id": a[0], "track_id": a[1]},
-                "b": {"camera_id": b[0], "track_id": b[1]},
+                "a": {"camera_id": a[0], "track_id": a[1], "camera_url": urls[a]},
+                "b": {"camera_id": b[0], "track_id": b[1], "camera_url": urls[b]},
                 "weight": w,
                 "source": source,
             }

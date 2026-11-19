@@ -64,6 +64,8 @@ if __name__ == "__main__":
     # Run the camera using a video as the source.
 
     import os
+    import signal
+    import threading
 
     from threemt.camera.source import VideoSource as Source
     from threemt.camera.frames import ImageFrameStore
@@ -95,7 +97,6 @@ if __name__ == "__main__":
     TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     CAMERA_PORT = int(os.environ.get('CAMERA_PORT', '8001'))
-    # Address other agents (the matcher) use to reach this camera's server
     CAMERA_URL = os.environ.get('CAMERA_URL', f'http://localhost:{CAMERA_PORT}')
 
     with (
@@ -132,3 +133,13 @@ if __name__ == "__main__":
             visualizer=visualizer
         )
         camera.run()
+
+        # Flush the tracklets still open at the end of the video, so they are served too
+        tracklet_builder.close()
+
+        # Keep serving tracklets to the matcher until the container is stopped
+        stop = threading.Event()
+        signal.signal(signal.SIGINT, lambda *_: stop.set())
+        signal.signal(signal.SIGTERM, lambda *_: stop.set())
+        log.info('Pipeline finished, serving tracklets on port %d until stopped', CAMERA_PORT)
+        stop.wait()
