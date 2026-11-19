@@ -21,6 +21,8 @@ class Tracklet(SQLModel, table=True):
     """Camera bservation."""
     camera_id: str = Field(primary_key=True)
     track_id: int = Field(primary_key=True)
+    # Where the camera serves this tracklet's data
+    camera_url: str
     # Frame span
     start_frame: int
     end_frame: int

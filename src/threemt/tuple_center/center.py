@@ -15,6 +15,7 @@ from threemt.tuple_center.db import Belief, Tracklet, init_db, close_db, engine
 class TrackletIn(SQLModel):
     """FastAPI model for incoming tracklet."""
     camera_id: str
+    camera_url: str
     track_id: int
     start_frame: int
     end_frame: int
@@ -86,6 +87,7 @@ class TupleCenter:
             vector = np.asarray(t.appearance, dtype=np.float32)
             tracklet_row = Tracklet(
                 camera_id=t.camera_id,
+                camera_url=t.camera_url,
                 track_id=t.track_id,
                 start_frame=t.start_frame,
                 end_frame=t.end_frame,

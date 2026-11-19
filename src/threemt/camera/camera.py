@@ -95,6 +95,8 @@ if __name__ == "__main__":
     TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     CAMERA_PORT = int(os.environ.get('CAMERA_PORT', '8001'))
+    # Address other agents (the matcher) use to reach this camera's server
+    CAMERA_URL = os.environ.get('CAMERA_URL', f'http://localhost:{CAMERA_PORT}')
 
     with (
         Source(video_path=SRC_PATH, max_frames=1000) as source,
@@ -102,7 +104,7 @@ if __name__ == "__main__":
         Visualizer(output_path=OUTPUT_PATH, fps=source.fps) as visualizer,
         TrackletStore(path=TRACKLET_STORE_PATH) as tracklet_store,
         TupleCenterClient(url=TUPLE_CENTER_URL) as tuple_center_client,
-        TrackletBuilder(CAMERA_ID, PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
+        TrackletBuilder(CAMERA_ID, CAMERA_URL, PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
     ):
         detector = Latency(Detector(weights=MODEL_PATH))
         reid_model = OSNetReID()

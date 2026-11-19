@@ -27,10 +27,11 @@ class TupleCenterClient:
         return response.json()
 
 
-    def add_tracklet(self, camera_id, track_id, start_frame, end_frame, appearance):
+    def add_tracklet(self, camera_id, camera_url, track_id, start_frame, end_frame, appearance):
         """Share tracklet to tuple space."""
         response = self.http.post("/tracklets", json={
             "camera_id": camera_id,
+            "camera_url": camera_url,
             "track_id": int(track_id),
             "start_frame": int(start_frame),
             "end_frame": int(end_frame),
