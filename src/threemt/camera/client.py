@@ -57,3 +57,33 @@ class CameraClient:
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
+
+
+class CameraPool:
+    """Manage multiple camera clients.
+
+    Implements context manager protocol.
+    """
+
+    def __init__(self):
+        self.clients = {} # Lazy init
+
+    def get_tracklet(self, camera_url, track_id):
+        """Fetch a tracklet from its camera."""
+        if camera_url not in self.clients:
+            self.clients[camera_url] = CameraClient(camera_url)
+        return self.clients[camera_url].get_tracklet(track_id)
+
+
+    # Context manager protocol
+
+    def close(self):
+        """Close all camera clients."""
+        for client in self.clients.values():
+            client.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()

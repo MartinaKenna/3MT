@@ -3,8 +3,7 @@
 import logging
 import time
 import httpx
-
-from threemt.camera.client import CameraClient
+import os
 
 log = logging.getLogger(__name__)
 
@@ -13,31 +12,22 @@ class Matcher:
     """Matcher agent.
 
     The matcher periodically asks the tuple center for the edges to review.
-    Implements context manager protocol.
+    For each selected edge it pulls the two tracklets from their cameras,
+    scores them and posts the resulting belief.
     """
 
-    def __init__(self, client, poll_interval, batch_size):
+    def __init__(self, client, cameras, scorer, poll_interval, batch_size):
         # Tuple center client
         self.client = client
+        # Camera pool, to pull tracklets
+        self.cameras = cameras
+        # Decides the belief weight of a pair of tracklets
+        self.scorer = scorer
 
+        # Interval before polling tracklets
         self.poll_interval = poll_interval
-
         # Edges to process before asking for the list again
         self.batch_size = batch_size
-
-        # One camera client per camera url
-        self.cameras = {}
-
-    def camera(self, url):
-        """Return camera client."""
-        if url not in self.cameras:
-            self.cameras[url] = CameraClient(url)
-        return self.cameras[url]
-
-    def fetch_tracklet(self, ref):
-        """Fetch tracklet from camera."""
-        return self.camera(ref["camera_url"]).get_tracklet(ref["track_id"])
-
 
     def step(self):
         """Get review list and review batch."""
@@ -59,18 +49,12 @@ class Matcher:
 
     def process_edge(self, edge):
         """Return the matcher's belief weight for the edge."""
-        a = self.fetch_tracklet(edge["a"])
-        b = self.fetch_tracklet(edge["b"])
+        a = self.cameras.get_tracklet(edge["a"]["camera_url"], edge["a"]["track_id"])
+        b = self.cameras.get_tracklet(edge["b"]["camera_url"], edge["b"]["track_id"])
         if a is None or b is None:
             log.warning('Camera does not know a tracklet of edge %s - %s', edge["a"], edge["b"])
-        else:
-            log.info(
-                'Pulled tracklets %s (%d detections) and %s (%d detections)',
-                edge["a"]["track_id"], len(a["detections"]),
-                edge["b"]["track_id"], len(b["detections"]),
-            )
-        # Prototype: confirm the belief of the center
-        return edge["weight"]
+            return edge["weight"]
+        return self.scorer.score(a, b, edge["weight"])
 
     def select_edges(self, edges):
         """Select the edges to process."""
@@ -86,23 +70,10 @@ class Matcher:
                 log.warning('Tuple center request failed: %s', error)
             time.sleep(self.poll_interval)
 
-    # Context manager protocol
-
-    def close(self):
-        """Close all camera clients."""
-        for camera in self.cameras.values():
-            camera.close()
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        self.close()
-
 
 if __name__ == "__main__":
-    import os
-
+    from threemt.camera.client import CameraPool
+    from threemt.matcher.scorer import Scorer
     from threemt.tuple_center.client import TupleCenterClient
 
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
@@ -115,6 +86,7 @@ if __name__ == "__main__":
 
     with (
         TupleCenterClient(url=TUPLE_CENTER_URL) as client,
-        Matcher(client, POLL_INTERVAL, BATCH_SIZE) as matcher,
+        CameraPool() as cameras,
     ):
+        matcher = Matcher(client, cameras, Scorer(), POLL_INTERVAL, BATCH_SIZE)
         matcher.run()
