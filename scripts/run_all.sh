@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Run the stack, stop it a fixed time after the cameras finish
-# One camera is created for every video in data/cameras
+# One camera container is created for every camera dir in the dataset dir
 
-DELAY=${1:-30}
+DATASET_DIR=${1:-data/wildtrack_common}
+DELAY=${2:-30}
 
 # Create the camera services
-python3 scripts/gen_cameras_compose.py || exit 1
+python3 scripts/gen_cameras_compose.py "$DATASET_DIR" || exit 1
 export COMPOSE_FILE=compose.yaml:compose.cameras.yaml
 CAMERAS=$(docker compose config --services | grep '^camera-')
 

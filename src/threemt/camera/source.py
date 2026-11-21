@@ -1,56 +1,46 @@
-"""Frame sources for the perception pipeline."""
+"""Frame source for the perception pipeline."""
+
+import json
+from collections import defaultdict
+from pathlib import Path
 
 import cv2
 
 
-class Source:
-    """Abstract class representing frame source for perception pipeline."""
+class FrameSource:
+    """Source reading a camera directory.
 
-
-    def __iter__(self):
-        """Create iterator that yields the frames and their indices."""
-        pass
-
-    def close(self):
-        """Release resources."""
-        pass
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        self.close()
-
-
-class VideoSource(Source):
-    """Source initialized from video.
-
-    Decode one frame at a time.
+    Camera directory format:
+        camera.json: {"fps", "num_frames"}
+        frames/000000.jpg, 000001.jpg, ...: 0-indexed, contiguous
+        gt.txt (optional): one box per line, "frame,id,top_x,top_y,w,h" in pixels
     """
 
-    def __init__(self, video_path, max_frames=None):
-        """Args:
-            video_path: path to the video
-            max_frames: maximum number of frames extracted
-                
-        """
-        self.cap = cv2.VideoCapture(video_path)
-        self.fps = int(self.cap.get(cv2.CAP_PROP_FPS))
-        self.frame_count = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        self.max_frames = max_frames
+    def __init__(self, camera_dir):
+        self.dir = Path(camera_dir)
+
+        info = json.loads((self.dir / "camera.json").read_text())
+        self.fps = info["fps"]
+        self.num_frames = info["num_frames"]
+
+        gt_path = self.dir / "gt.txt"
+        self.gt = None
+
+        # Load gt if it exists
+        if gt_path.exists():
+            self.gt = defaultdict(list)
+            for line in gt_path.read_text().splitlines():
+                frame, person_id, x, y, w, h = line.split(",")
+                x, y = float(x), float(y)
+                self.gt[int(frame)].append((int(person_id), (x, y, x + float(w), y + float(h))))
 
     def __iter__(self):
-        """Create iterator that yields the frames of the video together with their indices."""
-        idx = 0
-        while self.cap.grab() and idx < self.max_frames:
-            _, frame = self.cap.retrieve()
-            yield (idx, frame)
-            idx += 1
-
-    def close(self):
-        """Release video decoder."""
-        self.cap.release()
+        """Create iterator that yields the frame index, the frame and its ground truth."""
+        for idx in range(self.num_frames):
+            frame = cv2.imread(str(self.dir / "frames" / f"{idx:06d}.jpg"))
+            yield idx, frame, None if self.gt is None else self.gt[idx]
 
     def __len__(self):
-        """Return minimum of frame_count and max_frames."""
-        return self.frame_count if self.max_frames is None else min(self.frame_count, self.max_frames)
+        return self.num_frames
+
+

@@ -4,15 +4,18 @@ $build    image: camera
     environment:
       CAMERA_ID: "$camera_id"
       CAMERA_URL: "http://camera-$camera_id:$camera_port"
-      SRC_PATH: "data/cameras/$video_name"
+      SRC_PATH: "dataset/$camera_id"
       LOG_LEVEL: INFO
+      MODEL_PATH: "models/yolo_ft_wildtrack.engine"
+      # Frames a track can be lost before it is closed
+      PATIENCE: "30"
       TUPLE_CENTER_URL: "http://tuple-center:8000"
     user: "1000:1000"
     gpus: all
     ports:
       - "127.0.0.1:$host_port:$camera_port"
     volumes:
-      - ./data:/app/data:ro
+      - $dataset_dir:/app/dataset:ro
       - ./models:/app/models:ro
       - ./output:/app/output
     depends_on:

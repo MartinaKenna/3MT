@@ -54,20 +54,20 @@ class Camera:
         Logs progress every `log_every` frames.
         """
         total = len(self.source)
-        for count, (idx, frame) in enumerate(self.source, start=1):
+        for count, (idx, frame, _) in enumerate(self.source, start=1):
             self.step(idx, frame)
             if count % log_every == 0 or count == total:
                 log.info('Processed %d/%d frames', count, total)
 
 
 if __name__ == "__main__":
-    # Run the camera using a video as the source.
+    # Run the camera on a directory in the common frame format.
 
     import os
     import signal
     import threading
 
-    from threemt.camera.source import VideoSource as Source
+    from threemt.camera.source import FrameSource as Source
     from threemt.camera.frames import ImageFrameStore
     from threemt.camera.tracklet_store import TrackletStore
     from threemt.camera.detector import (
@@ -87,20 +87,21 @@ if __name__ == "__main__":
     # Disable httpx logs
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
-    CAMERA_ID = os.environ.get('CAMERA_ID', 'cam1')
-    SRC_PATH = os.environ.get('SRC_PATH', 'data/cam1.mp4')
-    MODEL_PATH = os.environ.get('MODEL_PATH', 'models/yolo_ft_wildtrack_qat.engine')
-    PATIENCE = int(os.environ.get('PATIENCE', '30'))
+    CAMERA_ID = os.environ['CAMERA_ID']
+    SRC_PATH = os.environ['SRC_PATH']
+    MODEL_PATH = os.environ['MODEL_PATH']
+    PATIENCE = int(os.environ['PATIENCE'])
     MAX_FRAMES = int(os.environ.get('MAX_FRAMES', '16'))
     OUTPUT_PATH = f'output/visualization/{CAMERA_ID}_annotated.mp4'
     FRAME_STORE_PATH = f'output/{CAMERA_ID}/frames'
     TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     CAMERA_PORT = int(os.environ.get('CAMERA_PORT', '8001'))
-    CAMERA_URL = os.environ.get('CAMERA_URL', f'http://localhost:{CAMERA_PORT}')
+    CAMERA_URL = os.environ['CAMERA_URL']
+
+    source = Source(SRC_PATH)
 
     with (
-        Source(video_path=SRC_PATH, max_frames=1000) as source,
         ImageFrameStore(path=FRAME_STORE_PATH) as frame_store,
         Visualizer(output_path=OUTPUT_PATH, fps=source.fps) as visualizer,
         TrackletStore(path=TRACKLET_STORE_PATH) as tracklet_store,

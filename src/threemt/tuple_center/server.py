@@ -26,8 +26,7 @@ logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
 # Initialize tuple center
 
-frame_rate = 59
-INDEX_WINDOW = int(os.environ.get("INDEX_WINDOW", str(2 * 60 * frame_rate))) # default = 2 min
+INDEX_WINDOW = int(os.environ["INDEX_WINDOW"])
 INDEX_TOP_K = int(os.environ.get("INDEX_TOP_K", "20"))
 BELIEF_SCALE = float(os.environ.get("BELIEF_SCALE", "1.0"))
 BELIEF_BIAS = float(os.environ.get("BELIEF_BIAS", "-0.9"))

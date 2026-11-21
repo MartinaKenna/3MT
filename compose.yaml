@@ -8,6 +8,7 @@ services:
     environment:
       LOG_LEVEL: INFO
       BELIEF_BIAS: "-0.85"
+      INDEX_WINDOW: "7080"
     user: "1000:1000"
     ports:
       - "127.0.0.1:8000:8000"
@@ -39,4 +40,5 @@ services:
         condition: service_healthy
 
   # Camera service configurations are generated at run time and placed in compose.cameras.yaml
-  # to accomodate for a variable number of cameras: one per video file in ./data/cameras
+  # to accomodate for a variable number of cameras:
+  # one per camera directory of the dataset passed to scripts/run_all.sh

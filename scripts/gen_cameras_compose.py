@@ -1,20 +1,19 @@
-"""Generate compose.cameras.yaml: one camera service per video in data/cameras.
+"""Generate compose.cameras.yaml: one camera service per camera directory of a dataset.
 
-The camera ID is the file name minus the extension.
+The camera ID is the name of the camera directory.
 The first camera builds the image. The others reuse it.
 """
 
 import re
 import sys
+from argparse import ArgumentParser
 from pathlib import Path
 from string import Template
 
 ROOT = Path(__file__).resolve().parent.parent
-VIDEOS_DIR = ROOT / "data" / "cameras"
 OUT = ROOT / "compose.cameras.yaml"
 SERVICE_TEMPLATE = ROOT / "scripts" / "camera.service.yaml"
 BUILD_TEMPLATE = ROOT / "scripts" / "camera.build.yaml"
-EXTENSIONS = {".mp4", ".mkv", ".avi", ".mov"}
 
 # Have each camera use the same docker port
 # Assign a different host port to each camera 127.0.0.1:FIRST_HOST_PORT + i
@@ -22,16 +21,23 @@ FIRST_HOST_PORT = 8001
 CAMERA_PORT = 8001
 
 
+def parse_args():
+    parser = ArgumentParser()
+    parser.add_argument("dataset_dir", type=Path, help="folder with one camera directory per camera")
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    videos = sorted(p for p in VIDEOS_DIR.glob("*") if p.suffix.lower() in EXTENSIONS)
-    if not videos:
-        sys.exit(f"No video files with extension in {EXTENSIONS} inside the folder {VIDEOS_DIR}")
+    dataset_dir = parse_args().dataset_dir.resolve()
+    camera_dirs = sorted(p.parent for p in dataset_dir.glob("*/camera.json"))
+    if not camera_dirs:
+        sys.exit(f"No camera directories (with a camera.json) inside {dataset_dir}")
 
     cameras = []
-    for i, video in enumerate(videos):
+    for i, camera_dir in enumerate(camera_dirs):
 
         # Extract camera ID
-        camera_id = video.stem
+        camera_id = camera_dir.name
         if not re.fullmatch(r"[A-Za-z0-9_-]+", camera_id):
             sys.exit(f"Camera IDs can only use letters, digits, - and _. Invalid camera id: {camera_id}.")
 
@@ -45,7 +51,7 @@ if __name__ == "__main__":
         cameras.append(
             Template(SERVICE_TEMPLATE.read_text()).substitute(
                 camera_id=camera_id,
-                video_name=video.name,
+                dataset_dir=dataset_dir,
                 build=build,
                 host_port=FIRST_HOST_PORT + i,
                 camera_port=CAMERA_PORT,
@@ -56,4 +62,4 @@ if __name__ == "__main__":
         "services:\n\n"
         + "\n".join(cameras)
     )
-    print(f"Generated {len(videos)} cameras in {OUT.name}")
+    print(f"Generated {len(camera_dirs)} cameras in {OUT.name}")
