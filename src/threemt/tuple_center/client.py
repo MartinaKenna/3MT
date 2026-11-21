@@ -14,7 +14,7 @@ class TupleCenterClient:
     Implements context manager protocol.
     """
 
-    def __init__(self, url, timeout=5.0):
+    def __init__(self, url, timeout=120.0):
         self.http = httpx.Client(base_url=url, timeout=timeout)
 
 

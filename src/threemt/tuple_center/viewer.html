@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- This file was implemented with the assistance of an LLM. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belief graph</title>
+<style>
+  :root { --bg: #fafafa; --fg: #222; --panel: rgba(255, 255, 255, 0.9); --border: #ccc; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141414; --fg: #ddd; --panel: rgba(30, 30, 30, 0.9); --border: #444; }
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+  #stats { top: 12px; left: 12px; }
+  #legend { bottom: 12px; left: 12px; }
+  #tip { display: none; pointer-events: none; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .swatch { width: 18px; height: 0; border-top: 3px solid; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  button { font: inherit; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="stats" class="panel">
+  <div id="counts">Waiting for the graph...</div>
+  <button id="pause">Pause</button>
+</div>
+<div id="legend" class="panel">
+  <div id="cameras"></div>
+  <div class="row"><span class="swatch" style="border-color: #2a9d4a"></span>edge: same identity (weight &gt; 0)</div>
+  <div class="row"><span class="swatch" style="border-color: #d6453d"></span>edge: different identity (weight &lt; 0)</div>
+  <div class="row"><span class="swatch" style="border-color: #888; border-top-style: dashed"></span>dashed: set by the matcher</div>
+  <div class="row"><span class="swatch" style="border-color: #f0a000; border-top-width: 5px"></span>frustrated in the last clustering</div>
+</div>
+<div id="tip" class="panel"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const POLL_MS = 2000;
+const PALETTE = ["#4e79a7", "#f28e2b", "#59a14f", "#b07aa1", "#76b7b2", "#edc948", "#9c755f", "#ff9da7"];
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const tip = document.getElementById("tip");
+let width, height, transform = d3.zoomIdentity;
+
+const nodes = new Map();   // id -> node object, kept between updates so positions persist
+let links = [];
+let cameraColor = new Map();
+let paused = false;
+
+const key = (k) => `${k.camera_id}:${k.track_id}`;
+
+const simulation = d3.forceSimulation([])
+  .force("link", d3.forceLink([]).id((n) => n.id).distance(40).strength(0.05))
+  .force("charge", d3.forceManyBody().strength(-20))
+  .force("center", d3.forceCenter(0, 0))
+  .on("tick", draw);
+
+function resize() {
+  width = window.innerWidth; height = window.innerHeight;
+  canvas.width = width * devicePixelRatio; canvas.height = height * devicePixelRatio;
+  draw();
+}
+window.addEventListener("resize", resize);
+d3.select(canvas).call(d3.zoom().scaleExtent([0.1, 10]).on("zoom", (e) => { transform = e.transform; draw(); }));
+
+function update(snapshot) {
+  for (const n of snapshot.nodes) {
+    const id = key(n);
+    if (!nodes.has(id)) {
+      if (!cameraColor.has(n.camera_id)) cameraColor.set(n.camera_id, PALETTE[cameraColor.size % PALETTE.length]);
+      nodes.set(id, { id, camera_id: n.camera_id, track_id: n.track_id });
+    }
+  }
+  const frustrated = new Set(snapshot.frustrated.map((e) => key(e.a) + "|" + key(e.b)));
+  links = snapshot.edges.map((e) => ({
+    source: key(e.a), target: key(e.b), weight: e.weight, from: e.source,
+    frustrated: frustrated.has(key(e.a) + "|" + key(e.b)),
+  }));
+
+  simulation.nodes([...nodes.values()]);
+  simulation.force("link").links(links);
+  simulation.alpha(0.3).restart();
+
+  const matcher = links.filter((l) => l.from === "matcher").length;
+  document.getElementById("counts").textContent =
+    `${snapshot.nodes.length} nodes, ${snapshot.edges.length} edges (${matcher} from the matcher), ${frustrated.size} frustrated`;
+  document.getElementById("cameras").innerHTML = [...cameraColor]
+    .map(([camera, color]) => `<div class="row"><span class="dot" style="background:${color}"></span>${camera}</div>`).join("");
+}
+
+function draw() {
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.translate(width / 2 + transform.x, height / 2 + transform.y);
+  ctx.scale(transform.k, transform.k);
+
+  for (const l of links) {
+    ctx.beginPath();
+    ctx.moveTo(l.source.x, l.source.y);
+    ctx.lineTo(l.target.x, l.target.y);
+    ctx.strokeStyle = l.frustrated ? "#f0a000" : l.weight > 0 ? "#2a9d4a" : "#d6453d";
+    ctx.globalAlpha = l.frustrated ? 1 : 0.5;
+    ctx.lineWidth = (l.frustrated ? 2.5 : 0.5 + 3 * Math.min(Math.abs(l.weight), 1)) / transform.k;
+    ctx.setLineDash(l.from === "matcher" ? [4 / transform.k, 3 / transform.k] : []);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  for (const n of nodes.values()) {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, 4 / transform.k, 0, 2 * Math.PI);
+    ctx.fillStyle = cameraColor.get(n.camera_id);
+    ctx.fill();
+  }
+}
+
+canvas.addEventListener("mousemove", (event) => {
+  const x = (event.clientX - width / 2 - transform.x) / transform.k;
+  const y = (event.clientY - height / 2 - transform.y) / transform.k;
+  const hit = simulation.find(x, y, 8 / transform.k);
+  tip.style.display = hit ? "block" : "none";
+  if (hit) {
+    tip.style.left = event.clientX + 12 + "px"; tip.style.top = event.clientY + 12 + "px";
+    tip.textContent = `${hit.camera_id}, track ${hit.track_id}`;
+  }
+});
+
+document.getElementById("pause").addEventListener("click", (event) => {
+  paused = !paused;
+  event.target.textContent = paused ? "Resume" : "Pause";
+});
+
+async function poll() {
+  if (!paused) {
+    try {
+      update(await (await fetch("/graph")).json());
+    } catch (error) {
+      document.getElementById("counts").textContent = "Cannot reach the tuple center";
+    }
+  }
+  setTimeout(poll, POLL_MS);
+}
+
+resize();
+poll();
+</script>
+</body>
+</html>

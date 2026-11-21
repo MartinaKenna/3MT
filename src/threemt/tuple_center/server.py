@@ -7,8 +7,10 @@ import logging
 import os
 import numpy as np
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from threemt.tuple_center.center import (
     TupleCenter,
@@ -28,12 +30,14 @@ logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
 INDEX_WINDOW = int(os.environ["INDEX_WINDOW"])
 INDEX_TOP_K = int(os.environ.get("INDEX_TOP_K", "20"))
+INDEX_MIN_SIMILARITY = float(os.environ["INDEX_MIN_SIMILARITY"])
 BELIEF_SCALE = float(os.environ.get("BELIEF_SCALE", "1.0"))
 BELIEF_BIAS = float(os.environ.get("BELIEF_BIAS", "-0.9"))
 
 center = TupleCenter(
     window=INDEX_WINDOW,
     top_k=INDEX_TOP_K,
+    min_similarity=INDEX_MIN_SIMILARITY,
     belief_scale=BELIEF_SCALE,
     belief_bias=BELIEF_BIAS,
 )
@@ -79,3 +83,15 @@ def add_belief(b: BeliefIn):
 def review():
     """Return frustrated edges."""
     return center.review()
+
+
+@app.get("/graph")
+def graph():
+    """Return the belief graph for the graph viewer."""
+    return center.graph.snapshot()
+
+
+@app.get("/viewer")
+def viewer():
+    """Serve the graph viewer page."""
+    return FileResponse(Path(__file__).parent / "viewer.html")

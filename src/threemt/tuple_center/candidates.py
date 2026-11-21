@@ -17,13 +17,15 @@ log = logging.getLogger(__name__)
 class CandidateIndex:
     """Find earlier: tracklets that might share the same identity.
 
-    Retrieves K previously concluded tracks within given window
+    Retrieves up to K previously concluded tracks within given window
+    whose similarity is at least min_similarity.
     """
 
-    def __init__(self, k, window, normalize=lambda x: x / np.linalg.norm(x)):
+    def __init__(self, k, window, min_similarity, normalize=lambda x: x / np.linalg.norm(x)):
         """Contructor."""
         self.k = k
         self.window = window # In frames
+        self.min_similarity = min_similarity
         self.normalize = normalize
 
         # Parallel lists
@@ -39,7 +41,7 @@ class CandidateIndex:
         log.debug("add %s end=%s (size=%d)", key, end, len(self.keys))
 
     def search(self, start, vector):
-        """Return k closest tracklets that ended before start."""
+        """Return up to k closest tracklets that ended before start and are similar enough."""
 
         # Filter by ending time: ended before start, within window
         ends = np.array(self.ends)
@@ -53,7 +55,7 @@ class CandidateIndex:
         query = self.normalize(vector)
         sims = np.stack([self.vectors[i] for i in idx]) @ query
 
-        candidates = [(self.keys[i], float(s)) for i, s in zip(idx, sims)]
+        candidates = [(self.keys[i], float(s)) for i, s in zip(idx, sims) if s >= self.min_similarity]
         candidates.sort(key=lambda c: c[1], reverse=True)
         top_k = candidates[:self.k]
 

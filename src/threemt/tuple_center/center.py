@@ -1,6 +1,7 @@
 """Coordinates the tuple center."""
 
 
+import logging
 import threading
 import numpy as np
 
@@ -9,6 +10,11 @@ from sqlmodel import SQLModel, Session
 from threemt.tuple_center.candidates import CandidateIndex
 from threemt.tuple_center.graph import BeliefGraph
 from threemt.tuple_center.db import Belief, Tracklet, init_db, close_db, engine
+
+log = logging.getLogger(__name__)
+
+# Log the graph size every time this many tracklets have been added
+LOG_GRAPH_EVERY = 20
 
 # Define data models (used by the FastAPI)
 
@@ -52,13 +58,13 @@ class TupleCenter:
     Implements context manager protocol.
     """
 
-    def __init__(self, window, top_k, belief_scale, belief_bias):
+    def __init__(self, window, top_k, min_similarity, belief_scale, belief_bias):
         # Define LOCK
         # The write lock ensures a whole writing operation happens uninterrupted
         self.lock = threading.Lock()
 
         # Initialize index and graph
-        self.index = CandidateIndex(window=window, k=top_k)
+        self.index = CandidateIndex(window=window, k=top_k, min_similarity=min_similarity)
         self.graph = BeliefGraph()
 
         # Linear map from similarity to correlation clustering weight:
@@ -130,6 +136,10 @@ class TupleCenter:
                 self.graph.add_belief(
                     cand_key, key, self.belief_scale * sim + self.belief_bias, 'center'
                 )
+
+            stats = self.graph.stats()
+            if stats['nodes'] % LOG_GRAPH_EVERY == 0:
+                log.info('Belief graph: %d nodes, %d edges', stats['nodes'], stats['edges'])
 
         # Return primary key
         return {'camera_id': t.camera_id, "track_id": t.track_id}
