@@ -6,8 +6,8 @@ $build    image: camera
       CAMERA_URL: "http://camera-$camera_id:$camera_port"
       SRC_PATH: "dataset/$camera_id"
       LOG_LEVEL: INFO
-      MODEL_PATH: "models/yolo_ft_wildtrack.engine"
-      # Frames a track can be lost before it is closed
+      MODEL_PATH: "models/yolo26s.pt"
+      DETECTOR_IMGSZ: "1280"
       PATIENCE: "30"
       TUPLE_CENTER_URL: "http://tuple-center:8000"
     user: "1000:1000"
