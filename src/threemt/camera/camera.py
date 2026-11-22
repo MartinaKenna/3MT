@@ -90,6 +90,7 @@ if __name__ == "__main__":
     CAMERA_ID = os.environ['CAMERA_ID']
     SRC_PATH = os.environ['SRC_PATH']
     MODEL_PATH = os.environ['MODEL_PATH']
+    DETECTOR_IMGSZ = int(os.environ['DETECTOR_IMGSZ'])
     PATIENCE = int(os.environ['PATIENCE'])
     MAX_FRAMES = int(os.environ.get('MAX_FRAMES', '16'))
     OUTPUT_PATH = f'output/visualization/{CAMERA_ID}_annotated.mp4'
@@ -106,9 +107,11 @@ if __name__ == "__main__":
         Visualizer(output_path=OUTPUT_PATH, fps=source.fps) as visualizer,
         TrackletStore(path=TRACKLET_STORE_PATH) as tracklet_store,
         TupleCenterClient(url=TUPLE_CENTER_URL) as tuple_center_client,
-        TrackletBuilder(CAMERA_ID, CAMERA_URL, PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
+        # The tracker can recover a lost track slightly after PATIENCE frames:
+        # the builder waits longer so that a finished tracklet never reappears
+        TrackletBuilder(CAMERA_ID, CAMERA_URL, 2 * PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
     ):
-        detector = Latency(Detector(weights=MODEL_PATH))
+        detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ))
         reid_model = OSNetReID()
         tracker = Tracker(patience=PATIENCE)
 
