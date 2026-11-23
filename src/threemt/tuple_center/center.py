@@ -9,7 +9,7 @@ from sqlmodel import SQLModel, Session
 
 from threemt.tuple_center.candidates import CandidateIndex
 from threemt.tuple_center.graph import BeliefGraph
-from threemt.tuple_center.db import Belief, Tracklet, init_db, close_db, engine
+from threemt.tuple_center.db import Belief, Identity, Tracklet, init_db, close_db, engine
 
 log = logging.getLogger(__name__)
 
@@ -211,8 +211,22 @@ class TupleCenter:
         """Record that a camera or the matcher is done."""
         if name not in self.expected:
             raise UnknownParticipantError(name)
+        # Save identities before run is reported as complete
+        if self.expected <= self.done | {name}:
+            self.write_identities()
         self.done.add(name)
         log.info('%s is done, waiting for %s', name, sorted(self.expected - self.done))
+
+    def write_identities(self):
+        """Save the identities of the final graph to db."""
+        with self.lock:
+            identities, _ = self.graph.cluster()
+        with Session(engine) as session:
+            for global_id, identity in enumerate(identities):
+                for camera_id, track_id in identity:
+                    session.add(Identity(camera_id=camera_id, track_id=track_id, global_id=global_id))
+            session.commit()
+        log.info('Stored %d identities', len(identities))
 
     def status(self):
         """Report done status."""

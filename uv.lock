@@ -609,6 +609,16 @@ wheels = [
 ]
 
 [[package]]
+name = "motmetrics"
+version = "1.4.0"
+source = { git = "https://github.com/cheind/py-motmetrics#e5ae766fab03b804f485d7c95ee1809b94d32dcc" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "scipy" },
+]
+
+[[package]]
 name = "mpmath"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1462,6 +1472,9 @@ center = [
     { name = "sqlmodel" },
     { name = "uvicorn" },
 ]
+eval = [
+    { name = "motmetrics" },
+]
 matcher = [
     { name = "numpy" },
     { name = "opencv-python-headless" },
@@ -1497,6 +1510,7 @@ center = [
     { name = "sqlmodel", specifier = ">=0.0.48" },
     { name = "uvicorn" },
 ]
+eval = [{ name = "motmetrics", git = "https://github.com/cheind/py-motmetrics" }]
 matcher = [
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "opencv-python-headless", specifier = ">=4.14.0.94" },

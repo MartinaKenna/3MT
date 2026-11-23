@@ -20,6 +20,9 @@ scripts/run_all.sh --dataset-dir data/mtmmc_common/test
 
 # Same, but the cameras use the ground truth tracks instead of detecting them
 scripts/run_all.sh --dataset-dir data/mtmmc_common/test --gt
+
+# Evaluate run: save results to output/eval.json.
+python scripts/evaluate.py data/mtmmc_common/test output --one-fps
 ```
 
 Models are saved in `models/`.

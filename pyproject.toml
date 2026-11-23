@@ -37,13 +37,17 @@ matcher = [
 train = [
     "nvidia-modelopt>=0.47.0",
 ]
+eval = [
+    "motmetrics>=1.4.0",
+]
 
 [tool.uv]
-default-groups = ["perception", "center", "train"]
+default-groups = ["perception", "center", "train", "eval"]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu128" }]
 torchvision = [{ index = "pytorch-cu128" }]
+motmetrics = { git = "https://github.com/cheind/py-motmetrics" }
 
 [[tool.uv.index]]
 name = "pytorch-cu128"
