@@ -2,6 +2,8 @@
 
 import logging
 
+import numpy as np
+
 log = logging.getLogger(__name__)
 
 
@@ -16,7 +18,8 @@ class Camera:
         tracker,
         tracklet_builder,
         frame_store,
-        visualizer=None
+        visualizer=None,
+        use_gt=False
     ):
         self.source = source
         self.detector = detector
@@ -25,21 +28,34 @@ class Camera:
         self.tracklet_builder = tracklet_builder
         self.frame_store = frame_store
         self.visualizer = visualizer
+        self.use_gt = use_gt
 
-    def step(self, idx, frame):
-        """Run perception step on a single frame of the source."""
+    def step(self, idx, frame, gt):
+        """Run perception step on a single frame of the source.
+
+        With use_gt the detector is skipped and the tracker gets the ground truth.
+        """
         # Save frame
         self.frame_store.write(idx, frame)
 
-        # Detect people
-        detections = self.detector.detect(frame)
+        if self.use_gt:
+            # Clip the boxes to the frame and drop the ones left empty, so they can be cropped
+            height, width = frame.shape[:2]
+            clipped = [(person_id, (max(x1, 0), max(y1, 0), min(x2, width), min(y2, height))) for person_id, (x1, y1, x2, y2) in gt]
+            gt = [(person_id, box) for person_id, box in clipped if box[2] > box[0] and box[3] > box[1]]
+            boxes = np.array([box for _, box in gt], dtype=np.float32).reshape(-1, 4)
+            reid_embeddings = self.reid_model.embed(frame, boxes)
+            tracks = self.tracker.update(idx, gt)
+        else:
+            # Detect people
+            detections = self.detector.detect(frame)
 
-        # Compute reid embeddings
-        boxes = detections[:, :4]
-        reid_embeddings = self.reid_model.embed(frame, boxes)
+            # Compute reid embeddings
+            boxes = detections[:, :4]
+            reid_embeddings = self.reid_model.embed(frame, boxes)
 
-        # Update tracks
-        tracks = self.tracker.update(frame, detections, reid_embeddings)
+            # Update tracks
+            tracks = self.tracker.update(frame, detections, reid_embeddings)
 
         # Update tracklet_builder
         self.tracklet_builder.update(idx, tracks, reid_embeddings)
@@ -54,8 +70,8 @@ class Camera:
         Logs progress every `log_every` frames.
         """
         total = len(self.source)
-        for count, (idx, frame, _) in enumerate(self.source, start=1):
-            self.step(idx, frame)
+        for count, (idx, frame, gt) in enumerate(self.source, start=1):
+            self.step(idx, frame, gt)
             if count % log_every == 0 or count == total:
                 log.info('Processed %d/%d frames', count, total)
 
@@ -70,11 +86,8 @@ if __name__ == "__main__":
     from threemt.camera.source import FrameSource as Source
     from threemt.camera.frames import ImageFrameStore
     from threemt.camera.tracklet_store import TrackletStore
-    from threemt.camera.detector import (
-            YOLODetector as Detector,
-            LatencyDetector as Latency
-    )
-    from threemt.camera.tracker import BotSortTracker as Tracker
+    from threemt.camera.detector import (YOLODetector as Detector, LatencyDetector as Latency)
+    from threemt.camera.tracker import BotSortTracker as Tracker, GroundTruthTracker
     from threemt.camera.reid import OSNetReID, LatencyReID
     from threemt.camera.tracklet_builder import TrackletBuilder
     from threemt.camera.visualizer import Visualizer
@@ -92,6 +105,7 @@ if __name__ == "__main__":
     MODEL_PATH = os.environ['MODEL_PATH']
     DETECTOR_IMGSZ = int(os.environ['DETECTOR_IMGSZ'])
     DETECTOR_LATENCY = float(os.environ['DETECTOR_LATENCY'])
+    USE_GT = os.environ['USE_GT'] == '1'
     REID_WEIGHTS = os.environ['REID_WEIGHTS']
     REID_LATENCY = float(os.environ['REID_LATENCY'])
     PATIENCE = int(os.environ['PATIENCE'])
@@ -114,9 +128,13 @@ if __name__ == "__main__":
         # the builder waits longer so that a finished tracklet never reappears
         TrackletBuilder(CAMERA_ID, CAMERA_URL, 2 * PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
     ):
-        detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ), DETECTOR_LATENCY)
         reid_model = LatencyReID(OSNetReID(weights=REID_WEIGHTS), REID_LATENCY)
-        tracker = Tracker(patience=PATIENCE)
+        if USE_GT:
+            detector = None
+            tracker = GroundTruthTracker(patience=PATIENCE)
+        else:
+            detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ), DETECTOR_LATENCY)
+            tracker = Tracker(patience=PATIENCE)
 
         # Start the camera HTTP server
         app = create_app(
@@ -137,7 +155,8 @@ if __name__ == "__main__":
             tracker,
             tracklet_builder,
             frame_store=frame_store,
-            visualizer=visualizer
+            visualizer=visualizer,
+            use_gt=USE_GT
         )
         camera.run()
 

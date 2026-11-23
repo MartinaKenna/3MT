@@ -16,7 +16,10 @@ CC=gcc-14 CXX=g++-14 python scripts/finetune_yolo.py --dataset data/mtmmc_YOLO/d
 CC=gcc-14 CXX=g++-14 python scripts/finetune_osnet.py data/mtmmc_common/train --qat
 
 # Run the system on the held-out half
-scripts/run_all.sh data/mtmmc_common/test
+scripts/run_all.sh --dataset-dir data/mtmmc_common/test
+
+# Same, but the cameras use the ground truth tracks instead of detecting them
+scripts/run_all.sh --dataset-dir data/mtmmc_common/test --gt
 ```
 
 Models are saved in `models/`.

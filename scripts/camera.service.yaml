@@ -6,6 +6,7 @@ $build    image: camera
       CAMERA_URL: "http://camera-$camera_id:$camera_port"
       SRC_PATH: "dataset/$camera_id"
       LOG_LEVEL: INFO
+      USE_GT: "$${USE_GT:-0}"
       MODEL_PATH: "models/yolo_ft_mtmmc_qat.engine"
       DETECTOR_IMGSZ: "640"
       DETECTOR_LATENCY: "0.012"

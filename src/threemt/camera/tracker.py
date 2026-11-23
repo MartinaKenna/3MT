@@ -52,3 +52,32 @@ class BotSortTracker(Tracker):
         return tracks.to_aabb_rows().numpy()
 
 
+class GroundTruthTracker(Tracker):
+    """Tracker that returns the ground truth instead of tracking detections.
+
+    Useful to test downstream modules in 'pseudo'-isolation.
+
+    Basically, the matching comes from free. We only have to manage the trackers.
+    Parience is tricky because a real identity within a camera could be broken up into two
+    or more tracks if the subject disappears for more than PATIENCE frames.
+    Hence, this tracker should be viewed as a very good real tracker, not as a perfect gt tracker.
+    """
+
+    def __init__(self, patience):
+        self.patience = patience
+        self.tracks = {}  # person id -> (track id, last frame seen)
+        self.next_track_id = 0
+
+    def update(self, frame_idx, gt):
+        # Forget the people lost for too long
+        self.tracks = {p: t for p, t in self.tracks.items() if frame_idx - t[1] <= self.patience}
+
+        rows = []
+        for det_idx, (person_id, box) in enumerate(gt):
+            if person_id not in self.tracks:
+                self.tracks[person_id] = (self.next_track_id, frame_idx)
+                self.next_track_id += 1
+            track_id = self.tracks[person_id][0]
+            self.tracks[person_id] = (track_id, frame_idx)
+            rows.append([*box, track_id, 1.0, 0, det_idx])
+        return np.array(rows, dtype=np.float32).reshape(-1, 8)
