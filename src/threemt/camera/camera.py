@@ -115,7 +115,6 @@ if __name__ == "__main__":
     TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     CAMERA_PORT = int(os.environ.get('CAMERA_PORT', '8001'))
-    CAMERA_URL = os.environ['CAMERA_URL']
 
     source = Source(SRC_PATH)
 
@@ -126,7 +125,7 @@ if __name__ == "__main__":
         TupleCenterClient(url=TUPLE_CENTER_URL) as tuple_center_client,
         # The tracker can recover a lost track slightly after PATIENCE frames:
         # the builder waits longer so that a finished tracklet never reappears
-        TrackletBuilder(CAMERA_ID, CAMERA_URL, 2 * PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
+        TrackletBuilder(CAMERA_ID, 2 * PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
     ):
         reid_model = LatencyReID(OSNetReID(weights=REID_WEIGHTS), REID_LATENCY)
         if USE_GT:
@@ -162,6 +161,9 @@ if __name__ == "__main__":
 
         # Flush the tracklets still open at the end of the video, so they are served too
         tracklet_builder.close()
+
+        # Tell the tuple center that every tracklet of this camera has been sent
+        tuple_center_client.done(CAMERA_ID)
 
         # Keep serving tracklets to the matcher until the container is stopped
         stop = threading.Event()

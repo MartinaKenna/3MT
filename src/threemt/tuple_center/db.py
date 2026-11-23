@@ -21,8 +21,6 @@ class Tracklet(SQLModel, table=True):
     """Camera bservation."""
     camera_id: str = Field(primary_key=True)
     track_id: int = Field(primary_key=True)
-    # Camera URL used by them matcher to retrieve the full tracklet
-    camera_url: str
     # Frame span
     start_frame: int
     end_frame: int

@@ -36,10 +36,9 @@ class TrackletBuilder:
     Implements context manager protocol.
     """
 
-    def __init__(self, camera_id, camera_url, patience, store, center):
+    def __init__(self, camera_id, patience, store, center):
         """Constructor."""
         self.camera_id = camera_id
-        self.camera_url = camera_url
         self.patience = patience
         self.store = store
         self.center = center
@@ -80,7 +79,6 @@ class TrackletBuilder:
         self.store.write(tracklet)
         self.center.add_tracklet(
             camera_id=tracklet.camera_id,
-            camera_url=self.camera_url,
             track_id=tracklet.track_id,
             start_frame=tracklet.frame_ids[0],
             end_frame=tracklet.frame_ids[-1],

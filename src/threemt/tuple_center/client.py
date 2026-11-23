@@ -27,11 +27,10 @@ class TupleCenterClient:
         return response.json()
 
 
-    def add_tracklet(self, camera_id, camera_url, track_id, start_frame, end_frame, appearance):
+    def add_tracklet(self, camera_id, track_id, start_frame, end_frame, appearance):
         """Share tracklet to tuple space."""
         response = self.http.post("/tracklets", json={
             "camera_id": camera_id,
-            "camera_url": camera_url,
             "track_id": int(track_id),
             "start_frame": int(start_frame),
             "end_frame": int(end_frame),
@@ -49,6 +48,19 @@ class TupleCenterClient:
             "weight": float(weight),
         })
         response.raise_for_status()
+
+
+    def done(self, name):
+        """Tell the center that a camera or the matcher is done."""
+        response = self.http.post("/done", json={"name": name})
+        response.raise_for_status()
+
+
+    def status(self):
+        """Ask who is still pending."""
+        response = self.http.get("/status")
+        response.raise_for_status()
+        return response.json()
 
 
     def review(self):

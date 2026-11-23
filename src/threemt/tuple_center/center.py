@@ -21,7 +21,6 @@ LOG_GRAPH_EVERY = 20
 class TrackletIn(SQLModel):
     """FastAPI model for incoming tracklet."""
     camera_id: str
-    camera_url: str
     track_id: int
     start_frame: int
     end_frame: int
@@ -32,6 +31,11 @@ class TrackletKey(SQLModel):
     """FastAPI model for the primary key of a tracklet."""
     camera_id: str
     track_id: int
+
+
+class DoneIn(SQLModel):
+    """FastAPI model for a participant reporting it is done."""
+    name: str
 
 
 class BeliefIn(SQLModel):
@@ -50,6 +54,9 @@ class DuplicateTrackletError(Exception):
 class UnknownTrackletError(Exception):
     """The tracklet is not in the tuple center."""
 
+class UnknownParticipantError(Exception):
+    """The participant is not a camera of the tuple center or the matcher."""
+
 # CORE SERVICE
 
 class TupleCenter:
@@ -58,7 +65,14 @@ class TupleCenter:
     Implements context manager protocol.
     """
 
-    def __init__(self, window, top_k, min_similarity, belief_scale, belief_bias):
+    def __init__(self, window, top_k, min_similarity, belief_scale, belief_bias, cameras):
+        # Camera id -> URL where the camera serves its tracklets
+        self.camera_urls = cameras
+
+        # Participants that finished their work
+        self.expected = set(cameras) | {'matcher'}
+        self.done = set()
+
         # Define LOCK
         # The write lock ensures a whole writing operation happens uninterrupted
         self.lock = threading.Lock()
@@ -93,7 +107,6 @@ class TupleCenter:
             vector = np.asarray(t.appearance, dtype=np.float32)
             tracklet_row = Tracklet(
                 camera_id=t.camera_id,
-                camera_url=t.camera_url,
                 track_id=t.track_id,
                 start_frame=t.start_frame,
                 end_frame=t.end_frame,
@@ -184,21 +197,30 @@ class TupleCenter:
         # Hold the lock so the graph isn't modified while it is clustered
         with self.lock:
             edges = self.graph.get_frustrated_edges()
-            # Look up where each camera serves its tracklets
-            with Session(engine) as session:
-                urls = {
-                    key: session.get(Tracklet, key).camera_url
-                    for key in {k for a, b, _, _ in edges for k in (a, b)}
-                }
         return [
             {
-                "a": {"camera_id": a[0], "track_id": a[1], "camera_url": urls[a]},
-                "b": {"camera_id": b[0], "track_id": b[1], "camera_url": urls[b]},
+                "a": {"camera_id": a[0], "track_id": a[1], "camera_url": self.camera_urls[a[0]]},
+                "b": {"camera_id": b[0], "track_id": b[1], "camera_url": self.camera_urls[b[0]]},
                 "weight": w,
                 "source": source,
             }
             for a, b, w, source in edges
         ]
+
+    def add_done(self, name):
+        """Record that a camera or the matcher is done."""
+        if name not in self.expected:
+            raise UnknownParticipantError(name)
+        self.done.add(name)
+        log.info('%s is done, waiting for %s', name, sorted(self.expected - self.done))
+
+    def status(self):
+        """Report done status."""
+        return {
+            "pending": sorted(self.expected - self.done),
+            "cameras_done": set(self.camera_urls) <= self.done,
+            "complete": self.expected <= self.done,
+        }
 
     # Context manager
 

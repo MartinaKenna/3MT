@@ -1,6 +1,7 @@
 """Generate compose.cameras.yaml: one camera service per camera directory of a dataset.
 
 The camera ID is the name of the camera directory.
+The tuple center stores the ID and URL of every camera.
 The first camera builds the image. The others reuse it.
 """
 
@@ -58,8 +59,12 @@ if __name__ == "__main__":
             )
         )
 
+    camera_urls = ",".join(f"{c.name}=http://camera-{c.name}:{CAMERA_PORT}" for c in camera_dirs)
+    tuple_center = f'  tuple-center:\n    environment:\n      CAMERAS: "{camera_urls}"\n'
+
     OUT.write_text(
         "services:\n\n"
+        + tuple_center + "\n"
         + "\n".join(cameras)
     )
     print(f"Generated {len(camera_dirs)} cameras in {OUT.name}")

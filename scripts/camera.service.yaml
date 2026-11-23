@@ -3,7 +3,6 @@ $build    image: camera
     command: ["python", "-m", "threemt.camera.camera"]
     environment:
       CAMERA_ID: "$camera_id"
-      CAMERA_URL: "http://camera-$camera_id:$camera_port"
       SRC_PATH: "dataset/$camera_id"
       LOG_LEVEL: INFO
       USE_GT: "$${USE_GT:-0}"

@@ -16,8 +16,10 @@ from threemt.tuple_center.center import (
     TupleCenter,
     DuplicateTrackletError,
     UnknownTrackletError,
+    UnknownParticipantError,
     TrackletIn,
     BeliefIn,
+    DoneIn,
 )
 
 # Attach a stderr handler to the root logger
@@ -33,6 +35,8 @@ INDEX_TOP_K = int(os.environ.get("INDEX_TOP_K", "20"))
 INDEX_MIN_SIMILARITY = float(os.environ["INDEX_MIN_SIMILARITY"])
 BELIEF_SCALE = float(os.environ.get("BELIEF_SCALE", "1.0"))
 BELIEF_BIAS = float(os.environ.get("BELIEF_BIAS", "-0.9"))
+# Cameras as "id=url" pairs separated by commas
+CAMERAS = dict(pair.split("=", 1) for pair in os.environ["CAMERAS"].split(","))
 
 center = TupleCenter(
     window=INDEX_WINDOW,
@@ -40,6 +44,7 @@ center = TupleCenter(
     min_similarity=INDEX_MIN_SIMILARITY,
     belief_scale=BELIEF_SCALE,
     belief_bias=BELIEF_BIAS,
+    cameras=CAMERAS,
 )
 
 # Instatiate application
@@ -78,6 +83,21 @@ def add_belief(b: BeliefIn):
         center.add_belief(b)
     except UnknownTrackletError:
         raise HTTPException(status_code=404, detail='Unknown tracklet!')
+
+@app.post("/done", status_code=201)
+def done(d: DoneIn):
+    """Record that a camera or the matcher is done."""
+    try:
+        center.add_done(d.name)
+    except UnknownParticipantError:
+        raise HTTPException(status_code=404, detail='Unknown participant!')
+
+
+@app.get("/status")
+def status():
+    """Return who is still pending."""
+    return center.status()
+
 
 @app.get("/review")
 def review():

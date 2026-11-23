@@ -29,10 +29,23 @@ class Matcher:
         # Edges to process before asking for the list again
         self.batch_size = batch_size
 
+        # Shutdown condition
+        self.done = False
+
     def step(self):
-        """Get review list and review batch."""
+        """Get review list and review batch.
+
+        When all cameras are done and there are no edges to review,
+        tell the tuple center that the matcher is done.
+        """
+        cameras_done = self.client.status()["cameras_done"]
         edges = self.client.review()
         log.info('%d edges to review', len(edges))
+
+        if cameras_done and not edges and not self.done:
+            self.client.done("matcher")
+            self.done = True
+            log.info('All cameras are done and nothing is left to review')
 
         selected = self.select_edges(edges)
         log.info('%d edges to process', len(selected))
