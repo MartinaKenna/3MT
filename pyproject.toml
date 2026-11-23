@@ -36,6 +36,7 @@ matcher = [
 ]
 train = [
     "nvidia-modelopt>=0.47.0",
+    "scikit-learn>=1.9.1",
 ]
 eval = [
     "motmetrics>=1.4.0",

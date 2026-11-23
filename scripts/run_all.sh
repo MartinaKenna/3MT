@@ -1,25 +1,49 @@
 #!/usr/bin/env bash
 # Run the stack, and stop it when the cameras and the matcher have reported that they are done
 # One camera container is created for every camera dir in the dataset dir
+# Optionally train detector and reid model, and fit calibration models
 
-# Usage: run_all.sh [--dataset-dir DIR] [--timeout SECONDS] [--gt] [--one-fps]
-DATASET_DIR=data/wildtrack_common
+# Usage: run_all.sh [--timeout SECONDS] [--train] [--calibrate]
+
 TIMEOUT=3600
-export USE_GT=0
-EVAL_ARGS=
+TRAIN=0
+CALIBRATE=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --dataset-dir) DATASET_DIR=$2; shift 2 ;;
         --timeout) TIMEOUT=$2; shift 2 ;;
-        --gt) USE_GT=1; shift ;;
-        --one-fps) EVAL_ARGS=--one-fps; shift ;;
+        --train) TRAIN=1; shift ;;
+        --calibrate) CALIBRATE=1; shift ;;
         *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
 
+# Load the shared settings
+source .env
+
+# Fine-tune YOLO and OSNet with QAT. Each exports models/<model name>_qat.engine,
+# so the model names come from the engines the cameras use
+if [ $TRAIN -eq 1 ]; then
+    export CC=gcc-14 CXX=g++-14
+    python3 scripts/finetune_yolo.py \
+        --dataset "$YOLO_DATASET" \
+        --yolo-model "$YOLO_BASE_WEIGHTS" \
+        --model-name "$(basename "$YOLO_WEIGHTS" _qat.engine)" \
+        --imgsz "$DETECTOR_IMGSZ" \
+        --qat || exit 1
+    python3 scripts/finetune_osnet.py "$TRAIN_DIR" \
+        --weights "$OSNET_BASE_WEIGHTS" \
+        --model-name "$(basename "$OSNET_WEIGHTS" _qat.engine)" \
+        --qat || exit 1
+fi
+
+# Fit the calibrations after training, as they depend on the detector and OSNet
+if [ $CALIBRATE -eq 1 ]; then
+    python3 scripts/fit_calibration.py "$TRAIN_DIR" || exit 1
+fi
+
 # Create the camera services
-python3 scripts/gen_cameras_compose.py "$DATASET_DIR" || exit 1
+python3 scripts/gen_cameras_compose.py "$TEST_DIR" || exit 1
 export COMPOSE_FILE=compose.yaml:compose.cameras.yaml
 
 docker compose up --build --force-recreate -d
@@ -52,6 +76,6 @@ docker compose down
 
 # Evaluate the run if it completed
 if [ $EXIT_CODE -eq 0 ]; then
-    python3 scripts/evaluate.py "$DATASET_DIR" output $EVAL_ARGS || EXIT_CODE=1
+    python3 scripts/evaluate.py "$TEST_DIR" output --one-fps || EXIT_CODE=1
 fi
 exit $EXIT_CODE

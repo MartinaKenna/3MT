@@ -12,6 +12,14 @@ from fastapi import FastAPI, HTTPException
 log = logging.getLogger(__name__)
 
 
+def sample_detections(detections, max_frames):
+    """Return at most max_frames detections, picked uniformly."""
+    if len(detections) <= max_frames:
+        return detections
+    idx = np.linspace(0, len(detections) - 1, max_frames).round().astype(int)
+    return [detections[i] for i in idx]
+
+
 def create_app(camera_id, tracklet_store, frame_store, max_frames):
     """Build the camera FastAPI app."""
     app = FastAPI(title=f"Camera {camera_id}")
@@ -32,11 +40,7 @@ def create_app(camera_id, tracklet_store, frame_store, max_frames):
         if tracklet is None:
             raise HTTPException(status_code=404, detail="Unknown tracklet!")
 
-        detections = tracklet["detections"]
-        # Uniform selection
-        if len(detections) > max_frames:
-            idx = np.linspace(0, len(detections) - 1, max_frames).round().astype(int)
-            detections = [detections[i] for i in idx]
+        detections = sample_detections(tracklet["detections"], max_frames)
 
         # Build message
         embeddings = tracklet_store.get_embeddings(track_id, [d["frame"] for d in detections])

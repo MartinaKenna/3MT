@@ -11,17 +11,17 @@ python scripts/convert_mtmmc.py <path to extracted scene, e.g. s01> data/mtmmc_c
 # YOLO format (train/val from the train half, test from the held-out half)
 python scripts/mtmmc_to_yolo.py data/mtmmc_common data/mtmmc_YOLO
 
-# Fine-tune the detector and the ReID model with QAT. Each also exports an INT8 TensorRT engine
-CC=gcc-14 CXX=g++-14 python scripts/finetune_yolo.py --dataset data/mtmmc_YOLO/data.yaml --model-name yolo_ft_mtmmc --qat
-CC=gcc-14 CXX=g++-14 python scripts/finetune_osnet.py data/mtmmc_common/train --qat
+# Fine-tune YOLO and OSNet with QAT into INT8 TensorRT engines (--train), fit the calibrations
+# mapping the OSNet and SOLIDER similarities to belief weights (--calibrate), both on TRAIN_DIR,
+# then run the system on TEST_DIR and evaluate it. All paths and settings are in .env,
+# used by the services too.
+# With USE_GT=1 in .env, the cameras track the ground truth boxes instead of the detections
+scripts/run_all.sh --train --calibrate
 
-# Run the system on the held-out half
-scripts/run_all.sh --dataset-dir data/mtmmc_common/test
+# Later runs reuse the models and calibrations. Calibrate again after changing .env, USE_GT included
+scripts/run_all.sh
 
-# Same, but the cameras use the ground truth tracks instead of detecting them
-scripts/run_all.sh --dataset-dir data/mtmmc_common/test --gt
-
-# Evaluate run: save results to output/eval.json.
+# Evaluate the last run again: save results to output/eval.csv
 python scripts/evaluate.py data/mtmmc_common/test output --one-fps
 ```
 

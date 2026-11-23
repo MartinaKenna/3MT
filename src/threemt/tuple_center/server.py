@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
+from threemt.tuple_center.calibration import Calibration
 from threemt.tuple_center.center import (
     TupleCenter,
     DuplicateTrackletError,
@@ -31,10 +32,9 @@ logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 # Initialize tuple center
 
 INDEX_WINDOW = int(os.environ["INDEX_WINDOW"])
-INDEX_TOP_K = int(os.environ.get("INDEX_TOP_K", "20"))
+INDEX_TOP_K = int(os.environ["INDEX_TOP_K"])
 INDEX_MIN_SIMILARITY = float(os.environ["INDEX_MIN_SIMILARITY"])
-BELIEF_SCALE = float(os.environ.get("BELIEF_SCALE", "1.0"))
-BELIEF_BIAS = float(os.environ.get("BELIEF_BIAS", "-0.9"))
+CALIBRATION = os.environ["CALIBRATION"]
 # Cameras as "id=url" pairs separated by commas
 CAMERAS = dict(pair.split("=", 1) for pair in os.environ["CAMERAS"].split(","))
 
@@ -42,8 +42,7 @@ center = TupleCenter(
     window=INDEX_WINDOW,
     top_k=INDEX_TOP_K,
     min_similarity=INDEX_MIN_SIMILARITY,
-    belief_scale=BELIEF_SCALE,
-    belief_bias=BELIEF_BIAS,
+    calibration=Calibration(CALIBRATION),
     cameras=CAMERAS,
 )
 

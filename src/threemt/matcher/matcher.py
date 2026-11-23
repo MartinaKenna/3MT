@@ -88,6 +88,7 @@ if __name__ == "__main__":
     from threemt.camera.client import CameraPool
     from threemt.matcher.scorer import Scorer
     from threemt.matcher.solider import SoliderReID
+    from threemt.tuple_center.calibration import Calibration
     from threemt.tuple_center.client import TupleCenterClient
 
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
@@ -97,15 +98,13 @@ if __name__ == "__main__":
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "5"))
     BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "10"))
-    REID_WEIGHTS = os.environ.get("REID_WEIGHTS", "models/solider_swin_tiny_msmt17.pth")
-    # Map the tracklet similarity to a belief weight: SCORE_SCALE * similarity + SCORE_BIAS
-    SCORE_SCALE = float(os.environ.get("SCORE_SCALE", "1.0"))
-    SCORE_BIAS = float(os.environ.get("SCORE_BIAS", "-0.8"))
+    REID_WEIGHTS = os.environ["REID_WEIGHTS"]
+    CALIBRATION = os.environ["CALIBRATION"]
 
     with (
         TupleCenterClient(url=TUPLE_CENTER_URL) as client,
         CameraPool() as cameras,
     ):
-        scorer = Scorer(SoliderReID(weights=REID_WEIGHTS), SCORE_SCALE, SCORE_BIAS)
+        scorer = Scorer(SoliderReID(weights=REID_WEIGHTS), Calibration(CALIBRATION))
         matcher = Matcher(client, cameras, scorer, POLL_INTERVAL, BATCH_SIZE)
         matcher.run()

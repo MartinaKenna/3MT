@@ -1496,6 +1496,7 @@ perception = [
 ]
 train = [
     { name = "nvidia-modelopt" },
+    { name = "scikit-learn" },
 ]
 
 [package.metadata]
@@ -1530,7 +1531,10 @@ perception = [
     { name = "ultralytics", specifier = "==8.4.182" },
     { name = "uvicorn" },
 ]
-train = [{ name = "nvidia-modelopt", specifier = ">=0.47.0" }]
+train = [
+    { name = "nvidia-modelopt", specifier = ">=0.47.0" },
+    { name = "scikit-learn", specifier = ">=1.9.1" },
+]
 
 [[package]]
 name = "timm"

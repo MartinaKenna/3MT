@@ -7,15 +7,16 @@ services:
     image: tuple-center
     environment:
       LOG_LEVEL: INFO
-      BELIEF_BIAS: "-0.85"
-      INDEX_WINDOW: "400"
-      INDEX_TOP_K: "3"
-      INDEX_MIN_SIMILARITY: "0.8"
+      CALIBRATION: "${CENTER_CALIBRATION}"
+      INDEX_WINDOW: "${INDEX_WINDOW}"
+      INDEX_TOP_K: "${INDEX_TOP_K}"
+      INDEX_MIN_SIMILARITY: "${INDEX_MIN_SIMILARITY}"
     user: "1000:1000"
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./output:/app/output
+      - ./models:/app/models:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       # Check health every 10s during startup and then every 24h
@@ -29,6 +30,8 @@ services:
     environment:
       LOG_LEVEL: INFO
       TUPLE_CENTER_URL: "http://tuple-center:8000"
+      REID_WEIGHTS: "${SOLIDER_WEIGHTS}"
+      CALIBRATION: "${MATCHER_CALIBRATION}"
     build:
       context: .
       dockerfile: docker/matcher.Dockerfile

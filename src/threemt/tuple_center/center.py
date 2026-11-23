@@ -65,7 +65,7 @@ class TupleCenter:
     Implements context manager protocol.
     """
 
-    def __init__(self, window, top_k, min_similarity, belief_scale, belief_bias, cameras):
+    def __init__(self, window, top_k, min_similarity, calibration, cameras):
         # Camera id -> URL where the camera serves its tracklets
         self.camera_urls = cameras
 
@@ -81,11 +81,7 @@ class TupleCenter:
         self.index = CandidateIndex(window=window, k=top_k, min_similarity=min_similarity)
         self.graph = BeliefGraph()
 
-        # Linear map from similarity to correlation clustering weight:
-        # weight = scale * similarity + bias (>0 attracts, <0 repels)
-        # The weight is 0 at similarity = -bias / scale
-        self.belief_scale = belief_scale
-        self.belief_bias = belief_bias
+        self.calibration = calibration
 
     def open(self):
         """Initialize db."""
@@ -146,9 +142,7 @@ class TupleCenter:
             self.graph.add_tracklet(key)
             # The DB keeps the raw similarity; the graph gets the signed weight
             for cand_key, sim in candidates:
-                self.graph.add_belief(
-                    cand_key, key, self.belief_scale * sim + self.belief_bias, 'center'
-                )
+                self.graph.add_belief(cand_key, key, self.calibration.weight(sim), 'center')
 
             stats = self.graph.stats()
             if stats['nodes'] % LOG_GRAPH_EVERY == 0:

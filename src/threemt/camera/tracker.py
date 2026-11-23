@@ -20,17 +20,13 @@ class Tracker:
     def __init__(self, patience):
         pass
 
-    def update(self, frame, detections):
-        """Update tracker state with new detection.
-
-        Pass both frame and detections os the frame can be used to extract
-        appearence embeddings.
-        """
+    def update(self, idx, frame, detections, embeddings):
+        """Update the tracker with the detections of frame idx and their reid embeddings."""
         pass
 
 
 class BotSortTracker(Tracker):
-    """Tracker base class for the perception pipeline."""
+    """BoT-SORT tracker."""
 
     def __init__(self, patience):
         self.tracker = BotSort(
@@ -39,7 +35,7 @@ class BotSortTracker(Tracker):
             track_buffer=patience
         )
 
-    def update(self, frame, detections, embeddings):
+    def update(self, idx, frame, detections, embeddings):
         t = lambda a, dt: torch.as_tensor(a, dtype=dt).cpu().contiguous()
         dets = Detections(
             geometry=Boxes(t(detections[:, :4], torch.float32)),
@@ -53,31 +49,23 @@ class BotSortTracker(Tracker):
 
 
 class GroundTruthTracker(Tracker):
-    """Tracker that returns the ground truth instead of tracking detections.
-
-    Useful to test downstream modules in 'pseudo'-isolation.
-
-    Basically, the matching comes from free. We only have to manage the trackers.
-    Parience is tricky because a real identity within a camera could be broken up into two
-    or more tracks if the subject disappears for more than PATIENCE frames.
-    Hence, this tracker should be viewed as a very good real tracker, not as a perfect gt tracker.
-    """
+    """Tracker of the GroundTruthDetector's detections, which tracks them by their gt id."""
 
     def __init__(self, patience):
         self.patience = patience
-        self.tracks = {}  # person id -> (track id, last frame seen)
+        self.tracks = {}  # gt id -> (track id, last frame seen)
         self.next_track_id = 0
 
-    def update(self, frame_idx, gt):
-        # Forget the people lost for too long
-        self.tracks = {p: t for p, t in self.tracks.items() if frame_idx - t[1] <= self.patience}
+    def update(self, idx, frame, detections, embeddings):
+        # Forget the gt ids lost for too long
+        self.tracks = {gt_id: t for gt_id, t in self.tracks.items() if idx - t[1] <= self.patience}
 
         rows = []
-        for det_idx, (person_id, box) in enumerate(gt):
-            if person_id not in self.tracks:
-                self.tracks[person_id] = (self.next_track_id, frame_idx)
+        for det_idx, (x1, y1, x2, y2, conf, cls, gt_id) in enumerate(detections):
+            if gt_id not in self.tracks:
+                self.tracks[gt_id] = (self.next_track_id, idx)
                 self.next_track_id += 1
-            track_id = self.tracks[person_id][0]
-            self.tracks[person_id] = (track_id, frame_idx)
-            rows.append([*box, track_id, 1.0, 0, det_idx])
+            track_id = self.tracks[gt_id][0]
+            self.tracks[gt_id] = (track_id, idx)
+            rows.append([x1, y1, x2, y2, track_id, conf, cls, det_idx])
         return np.array(rows, dtype=np.float32).reshape(-1, 8)
