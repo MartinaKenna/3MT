@@ -75,7 +75,7 @@ if __name__ == "__main__":
             LatencyDetector as Latency
     )
     from threemt.camera.tracker import BotSortTracker as Tracker
-    from threemt.camera.reid import OSNetReID
+    from threemt.camera.reid import OSNetReID, LatencyReID
     from threemt.camera.tracklet_builder import TrackletBuilder
     from threemt.camera.visualizer import Visualizer
     from threemt.tuple_center.client import TupleCenterClient
@@ -91,6 +91,9 @@ if __name__ == "__main__":
     SRC_PATH = os.environ['SRC_PATH']
     MODEL_PATH = os.environ['MODEL_PATH']
     DETECTOR_IMGSZ = int(os.environ['DETECTOR_IMGSZ'])
+    DETECTOR_LATENCY = float(os.environ['DETECTOR_LATENCY'])
+    REID_WEIGHTS = os.environ['REID_WEIGHTS']
+    REID_LATENCY = float(os.environ['REID_LATENCY'])
     PATIENCE = int(os.environ['PATIENCE'])
     MAX_FRAMES = int(os.environ.get('MAX_FRAMES', '16'))
     OUTPUT_PATH = f'output/visualization/{CAMERA_ID}_annotated.mp4'
@@ -111,8 +114,8 @@ if __name__ == "__main__":
         # the builder waits longer so that a finished tracklet never reappears
         TrackletBuilder(CAMERA_ID, CAMERA_URL, 2 * PATIENCE, tracklet_store, tuple_center_client) as tracklet_builder,
     ):
-        detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ))
-        reid_model = OSNetReID()
+        detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ), DETECTOR_LATENCY)
+        reid_model = LatencyReID(OSNetReID(weights=REID_WEIGHTS), REID_LATENCY)
         tracker = Tracker(patience=PATIENCE)
 
         # Start the camera HTTP server

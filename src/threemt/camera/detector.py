@@ -38,7 +38,7 @@ class YOLODetector(Detector):
 class LatencyDetector(Detector):
     """Detector wrapper that simulates latency."""
 
-    def __init__(self, inner, latency=1.2e-2, jitter=0.1):
+    def __init__(self, inner, latency, jitter=0.1):
         """Args:
             inner: wrapped detector
             latency: base total latency of the detection operation

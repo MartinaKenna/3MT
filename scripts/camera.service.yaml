@@ -6,8 +6,11 @@ $build    image: camera
       CAMERA_URL: "http://camera-$camera_id:$camera_port"
       SRC_PATH: "dataset/$camera_id"
       LOG_LEVEL: INFO
-      MODEL_PATH: "models/yolo26s.pt"
-      DETECTOR_IMGSZ: "1280"
+      MODEL_PATH: "models/yolo_ft_mtmmc_qat.engine"
+      DETECTOR_IMGSZ: "640"
+      DETECTOR_LATENCY: "0.012"
+      REID_WEIGHTS: "models/osnet_x0_25_mtmmc_qat.engine"
+      REID_LATENCY: "0.002"
       PATIENCE: "30"
       TUPLE_CENTER_URL: "http://tuple-center:8000"
     user: "1000:1000"
