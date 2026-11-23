@@ -2,16 +2,18 @@
 # Run the stack, and stop it when the cameras and the matcher have reported that they are done
 # One camera container is created for every camera dir in the dataset dir
 
-# Usage: run_all.sh [--dataset-dir DIR] [--timeout SECONDS] [--gt]
+# Usage: run_all.sh [--dataset-dir DIR] [--timeout SECONDS] [--gt] [--one-fps]
 DATASET_DIR=data/wildtrack_common
 TIMEOUT=3600
 export USE_GT=0
+EVAL_ARGS=
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --dataset-dir) DATASET_DIR=$2; shift 2 ;;
         --timeout) TIMEOUT=$2; shift 2 ;;
         --gt) USE_GT=1; shift ;;
+        --one-fps) EVAL_ARGS=--one-fps; shift ;;
         *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
@@ -47,4 +49,9 @@ done
 
 # Shut down containers (this also ends the log stream)
 docker compose down
+
+# Evaluate the run if it completed
+if [ $EXIT_CODE -eq 0 ]; then
+    python3 scripts/evaluate.py "$DATASET_DIR" output $EVAL_ARGS || EXIT_CODE=1
+fi
 exit $EXIT_CODE
