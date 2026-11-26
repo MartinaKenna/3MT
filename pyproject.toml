@@ -27,7 +27,6 @@ center = [
     "numpy>=2.4.6",
     "sqlmodel>=0.0.48",
     "networkx>=3.6.1",
-    "correlation-clustering>=2.0.0",
 ]
 matcher = [
     "numpy>=2.4.6",
@@ -35,7 +34,8 @@ matcher = [
     "torch>=2.11.0",
 ]
 train = [
-    "nvidia-modelopt>=0.47.0",
+    "nvidia-modelopt[onnx]>=0.47.0",
+    "onnxslim>=0.1.82",
     "scikit-learn>=1.9.1",
 ]
 eval = [
