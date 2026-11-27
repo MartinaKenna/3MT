@@ -59,8 +59,8 @@ class Camera:
         total = len(self.source)
         for count, (idx, frame, _) in enumerate(self.source, start=1):
             self.step(idx, frame)
-            if count % log_every == 0 or count == total:
-                log.info('Processed %d/%d frames', count, total)
+            if count % log_every == 0:
+                log.info('Processed %d frames, at frame %d/%d', count, idx + 1, total)
 
 
 if __name__ == "__main__":
@@ -69,8 +69,9 @@ if __name__ == "__main__":
     import os
     import signal
     import threading
+    import time
 
-    from threemt.camera.source import FrameSource as Source
+    from threemt.camera.source import LiveSource, SyncedSource
     from threemt.camera.frames import ImageFrameStore
     from threemt.camera.tracklet_store import TrackletStore
     from threemt.camera.detector import (YOLODetector as Detector, LatencyDetector as Latency, GroundTruthDetector)
@@ -102,8 +103,14 @@ if __name__ == "__main__":
     TRACKLET_STORE_PATH = f'output/{CAMERA_ID}/tracklets.db'
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
     CAMERA_PORT = int(os.environ.get('CAMERA_PORT', '8001'))
+    SYNC_CAMERAS = os.environ['SYNC_CAMERAS'] == '1'
 
-    source = Source(SRC_PATH)
+    # Synced cameras wait for each other at every frame through the tuple center (client opened below);
+    # otherwise each camera plays live and drops the frames it cannot keep up with
+    if SYNC_CAMERAS:
+        source = SyncedSource(SRC_PATH, lambda idx: tuple_center_client.wait_frame(CAMERA_ID, idx))
+    else:
+        source = LiveSource(SRC_PATH)
 
     with (
         ImageFrameStore(path=FRAME_STORE_PATH) as frame_store,
@@ -143,7 +150,12 @@ if __name__ == "__main__":
             frame_store=frame_store,
             visualizer=visualizer,
         )
+        start = time.monotonic()
         camera.run()
+        log.info(
+            'Played %d frames in %.0f s (real time: %.0f s), dropped %d frames',
+            len(source), time.monotonic() - start, len(source) / source.fps, source.dropped,
+        )
 
         # Flush the tracklets still open at the end of the video, so they are served too
         tracklet_builder.close()

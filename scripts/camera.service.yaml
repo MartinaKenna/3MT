@@ -6,6 +6,7 @@ $build    image: camera
       SRC_PATH: "dataset/$camera_id"
       LOG_LEVEL: INFO
       USE_GT: "$${USE_GT}"
+      SYNC_CAMERAS: "$${SYNC_CAMERAS}"
       MODEL_PATH: "$${YOLO_WEIGHTS}"
       DETECTOR_IMGSZ: "$${DETECTOR_IMGSZ}"
       DETECTOR_LATENCY: "0.012"
