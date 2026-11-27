@@ -50,6 +50,12 @@ class TupleCenterClient:
         response.raise_for_status()
 
 
+    def wait_frame(self, camera_id, frame):
+        """Wait until every camera is ready to process the frame."""
+        response = self.http.post("/frames", json={"camera_id": camera_id, "frame": int(frame)}, timeout=None)
+        response.raise_for_status()
+
+
     def done(self, name):
         """Tell the center that a camera or the matcher is done."""
         response = self.http.post("/done", json={"name": name})

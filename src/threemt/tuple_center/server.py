@@ -21,6 +21,7 @@ from threemt.tuple_center.center import (
     TrackletIn,
     BeliefIn,
     DoneIn,
+    FrameIn,
 )
 
 # Attach a stderr handler to the root logger
@@ -35,6 +36,8 @@ INDEX_WINDOW = int(os.environ["INDEX_WINDOW"])
 INDEX_TOP_K = int(os.environ["INDEX_TOP_K"])
 INDEX_MIN_SIMILARITY = float(os.environ["INDEX_MIN_SIMILARITY"])
 CALIBRATION = os.environ["CALIBRATION"]
+REVIEW_MARGIN = float(os.environ["REVIEW_MARGIN"])
+REFINE_INTERVAL = float(os.environ["REFINE_INTERVAL"])
 # Cameras as "id=url" pairs separated by commas
 CAMERAS = dict(pair.split("=", 1) for pair in os.environ["CAMERAS"].split(","))
 
@@ -43,6 +46,8 @@ center = TupleCenter(
     top_k=INDEX_TOP_K,
     min_similarity=INDEX_MIN_SIMILARITY,
     calibration=Calibration(CALIBRATION),
+    review_margin=REVIEW_MARGIN,
+    refine_interval=REFINE_INTERVAL,
     cameras=CAMERAS,
 )
 
@@ -83,6 +88,12 @@ def add_belief(b: BeliefIn):
     except UnknownTrackletError:
         raise HTTPException(status_code=404, detail='Unknown tracklet!')
 
+@app.post("/frames")
+def frame(f: FrameIn):
+    """Signal that a camera is ready to process a frame."""
+    center.wait_frame(f.camera_id, f.frame)
+
+
 @app.post("/done", status_code=201)
 def done(d: DoneIn):
     """Record that a camera or the matcher is done."""
@@ -100,14 +111,14 @@ def status():
 
 @app.get("/review")
 def review():
-    """Return frustrated edges."""
+    """Return the edges for the matcher to review."""
     return center.review()
 
 
 @app.get("/graph")
 def graph():
     """Return the belief graph for the graph viewer."""
-    return center.graph.snapshot()
+    return center.graph.snapshot(center.review_margin)
 
 
 @app.get("/viewer")

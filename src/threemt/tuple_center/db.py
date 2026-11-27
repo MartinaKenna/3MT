@@ -46,10 +46,7 @@ class Belief(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class Identity(SQLModel, table=True):
-    """Final identity of a tracklet.
-
-    Written after a run is completed for evaluation purposes.
-    """
+    """Current identity of a tracklet."""
     camera_id: str = Field(primary_key=True)
     track_id: int = Field(primary_key=True)
     global_id: int
