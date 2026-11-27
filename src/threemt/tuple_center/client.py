@@ -39,14 +39,12 @@ class TupleCenterClient:
         response.raise_for_status()
 
 
-    def add_belief(self, source, a, b, weight):
-        """Post a belief about two tracklets."""
-        response = self.http.post("/beliefs", json={
-            "source": source,
-            "a": a,
-            "b": b,
-            "weight": float(weight),
-        })
+    def add_beliefs(self, source, beliefs):
+        """Post a batch of beliefs."""
+        response = self.http.post("/beliefs", json=[
+            {"source": source, "a": a, "b": b, "weight": float(weight)}
+            for a, b, weight in beliefs
+        ])
         response.raise_for_status()
 
 

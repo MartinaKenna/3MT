@@ -173,40 +173,43 @@ class TupleCenter:
         # Return primary key
         return {'camera_id': t.camera_id, "track_id": t.track_id}
 
-    def add_belief(self, b):
-        """Insert a belief about two tracklets already in the tuple center."""
-        key_a = (b.a.camera_id, b.a.track_id)
-        key_b = (b.b.camera_id, b.b.track_id)
-
+    def add_beliefs(self, beliefs):
+        """Insert beliefs about tracklets already in the tuple center."""
+        edges = []
         with self.lock:
             with Session(engine) as session:
-                # Check that both tracklets exist
-                tracklet_a = session.get(Tracklet, key_a)
-                tracklet_b = session.get(Tracklet, key_b)
-                if tracklet_a is None:
-                    raise UnknownTrackletError(key_a)
-                if tracklet_b is None:
-                    raise UnknownTrackletError(key_b)
+                for b in beliefs:
+                    key_a = (b.a.camera_id, b.a.track_id)
+                    key_b = (b.b.camera_id, b.b.track_id)
 
-                # The earlier tracklet is the one that ended first
-                if tracklet_b.end_frame < tracklet_a.end_frame:
-                    key_a, key_b = key_b, key_a
+                    # Check that both tracklets exist
+                    tracklet_a = session.get(Tracklet, key_a)
+                    tracklet_b = session.get(Tracklet, key_b)
+                    if tracklet_a is None:
+                        raise UnknownTrackletError(key_a)
+                    if tracklet_b is None:
+                        raise UnknownTrackletError(key_b)
 
-                # Write
-                session.add(
-                    Belief(
-                        source=b.source,
-                        earlier_camera=key_a[0],
-                        earlier_track=key_a[1],
-                        later_camera=key_b[0],
-                        later_track=key_b[1],
-                        weight=b.weight,
+                    # The earlier tracklet is the one that ended first
+                    if tracklet_b.end_frame < tracklet_a.end_frame:
+                        key_a, key_b = key_b, key_a
+
+                    session.add(
+                        Belief(
+                            source=b.source,
+                            earlier_camera=key_a[0],
+                            earlier_track=key_a[1],
+                            later_camera=key_b[0],
+                            later_track=key_b[1],
+                            weight=b.weight,
+                        )
                     )
-                )
+                    edges.append((key_a, key_b, b.weight, b.source))
                 session.commit()
 
             # Update belief graph
-            self.graph.add_belief(key_a, key_b, b.weight, b.source)
+            for key_a, key_b, weight, source in edges:
+                self.graph.add_belief(key_a, key_b, weight, source)
             self.changed.set()
 
     def review(self):

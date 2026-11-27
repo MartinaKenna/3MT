@@ -81,10 +81,10 @@ def add_tracklet(t: TrackletIn):
         raise HTTPException(status_code=409, detail='Duplicate tracklet!')
 
 @app.post("/beliefs", status_code=201)
-def add_belief(b: BeliefIn):
-    """Add a belief about two tracklets."""
+def add_beliefs(beliefs: list[BeliefIn]):
+    """Add a batch of beliefs."""
     try:
-        center.add_belief(b)
+        center.add_beliefs(beliefs)
     except UnknownTrackletError:
         raise HTTPException(status_code=404, detail='Unknown tracklet!')
 
