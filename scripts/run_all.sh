@@ -78,4 +78,7 @@ docker compose down
 if [ $EXIT_CODE -eq 0 ]; then
     python3 scripts/evaluate.py "$TEST_DIR" output --one-fps || EXIT_CODE=1
 fi
+
+# Delete the saved frames
+rm -rf output/*/frames
 exit $EXIT_CODE
