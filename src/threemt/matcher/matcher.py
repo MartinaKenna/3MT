@@ -4,6 +4,8 @@ import logging
 import time
 import httpx
 import os
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +37,8 @@ class Matcher:
         self.reviewed = 0
         # Cache tracklet embeddings
         self.embeddings = {}
+        # Pull tracklets from the cameras in parallel
+        self.pool = ThreadPoolExecutor(max_workers=16)
 
     def step(self):
         """Review one batch of the most uncertain edges.
@@ -52,35 +56,41 @@ class Matcher:
 
         selected = self.select_edges(edges)
         start = time.monotonic()
+        self.embed_new(selected)
+        # Post the whole batch at once: one request and one db transaction
+        beliefs = []
         for edge in selected:
-            try:
-                weight = self.process_edge(edge)
-            except httpx.HTTPError as error:
-                log.warning('Camera request failed for edge %s - %s: %s', edge["a"], edge["b"], error)
-                continue
-            self.client.add_belief("matcher", edge["a"], edge["b"], weight)
-            self.reviewed += 1
+            a, b = edge["a"], edge["b"]
+            embeddings_a = self.embeddings[(a["camera_id"], a["track_id"])]
+            embeddings_b = self.embeddings[(b["camera_id"], b["track_id"])]
+            beliefs.append((a, b, self.scorer.score(embeddings_a, embeddings_b, edge["weight"])))
+        self.client.add_beliefs("matcher", beliefs)
+        self.reviewed += len(selected)
         if selected:
             log.info('Reviewed %d of %d uncertain edges in %.2f s', len(selected), len(edges), time.monotonic() - start)
 
         return len(edges) > len(selected)
 
-    def process_edge(self, edge):
-        """Return the matcher's belief weight for the edge."""
-        return self.scorer.score(self.embed(edge["a"]), self.embed(edge["b"]), edge["weight"])
+    def embed_new(self, edges):
+        """Embed the tracklets of the edges that are not embedded yet.
 
-    def embed(self, ref):
-        """Return the crop embeddings.
-
-        Pulling tracklet from its camera if first time reviewing.
+        The tracklets are pulled from their cameras in parallel.
         """
-        key = (ref["camera_id"], ref["track_id"])
-        if key not in self.embeddings:
-            tracklet = self.cameras.get_tracklet(ref["camera_url"], ref["track_id"])
-            if tracklet is None:
-                log.warning('Camera does not know tracklet %s', ref)
-            self.embeddings[key] = None if tracklet is None else self.scorer.embed(tracklet)
-        return self.embeddings[key]
+        new = defaultdict(dict)
+        for edge in edges:
+            for ref in (edge["a"], edge["b"]):
+                if (ref["camera_id"], ref["track_id"]) not in self.embeddings:
+                    new[ref["camera_url"]][(ref["camera_id"], ref["track_id"])] = ref["track_id"]
+        for tracklets in self.pool.map(self.pull, new.items()):
+            for tracklet_key, tracklet in tracklets.items():
+                if tracklet is None:
+                    log.warning('Camera does not know tracklet %s', tracklet_key)
+                self.embeddings[tracklet_key] = None if tracklet is None else self.scorer.embed(tracklet)
+
+    def pull(self, camera):
+        """Pull tracklets from one camera, given as (url, {key: track_id})."""
+        url, track_ids = camera
+        return {tracklet_key: self.cameras.get_tracklet(url, track_id) for tracklet_key, track_id in track_ids.items()}
 
     def select_edges(self, edges):
         """Select the edges to process."""
