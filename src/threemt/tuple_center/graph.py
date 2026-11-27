@@ -2,9 +2,10 @@
 
 
 import threading
+from collections import defaultdict
 
 import networkx as nx
-from correlation_clustering.correlation import cluster_correlation_search
+from threemt.tuple_center.clustering import gaec, kernighan_lin
 
 
 # GRAPH
@@ -19,33 +20,26 @@ class BeliefGraph:
         # so that snapshots do not wait for the clustering.
         self.edit_lock = threading.Lock()
 
-        # Cached frustrated edges
-        # The cache is set to None at initialization and when the graph is modified
-        # to signal that the frustrated edges need to be recomputed.
-        self.frustrated_cache = None
-
     def add_tracklet(self, key):
         """Add node to graph."""
         with self.edit_lock:
             self.g.add_node(key)
-        self.frustrated_cache = None
 
     def add_belief(self, key_a, key_b, weight, source):
         """Add an edge to the graph, remembering which source produced it."""
         with self.edit_lock:
             self.g.add_edge(key_a, key_b, weight=weight, source=source)
-        self.frustrated_cache = None
 
     def stats(self):
         """Return number of nodes and number of edges."""
         return {'nodes': self.g.number_of_nodes(), 'edges': self.g.number_of_edges()}
 
-    def snapshot(self):
-        """Return snapshot of the graph."""
+    def snapshot(self, margin):
+        """Return snapshot of the graph, with the edges awaiting review."""
         with self.edit_lock:
             nodes = list(self.g.nodes)
             edges = [(a, b, data["weight"], data["source"]) for a, b, data in self.g.edges(data=True)]
-        frustrated = self.frustrated_cache or []
+        uncertain = self.get_uncertain_edges(margin)
         return {
             "nodes": [
                 {"camera_id": camera_id, "track_id": track_id}
@@ -60,47 +54,40 @@ class BeliefGraph:
                 }
                 for a, b, w, source in edges
             ],
-            "frustrated": [
+            "uncertain": [
                 {
                     "a": {"camera_id": a[0], "track_id": a[1]},
                     "b": {"camera_id": b[0], "track_id": b[1]},
                 }
-                for a, b, _, _ in frustrated
+                for a, b, _, _ in uncertain
             ],
         }
 
-    def cluster(self):
-        """Run correlation clustering.
+    def cluster(self, refine):
+        """Run correlation clustering to find identities = clusters.
 
-        Each cluster is a singular identity.
+        Run on a copy of the graph, so the graph can change meanwhile.
         """
-        return cluster_correlation_search(self.g)
+        with self.edit_lock:
+            graph = self.g.copy()
 
-    def get_frustrated_edges(self):
-        """Cluster and return the frustrated edges from the center.
+        labels = gaec(graph)
+        if refine:
+            labels = kernighan_lin(graph, labels)
+        clusters = defaultdict(set)
+        for node, label in labels.items():
+            clusters[label].add(node)
+        return list(clusters.values())
 
-        The edges are returned as (key_a, key_b, weight, source).
-        An edge is frustrated when it disagrees with the clustering.
-        All edges take pare in the clustering.
+    def get_uncertain_edges(self, margin):
+        """Return uncertain edges for matcher to review
 
-        The result is cached until the graph is modified.
+        Return the center's edges whose weight is within margin of 0, most uncertain first.
         """
-        if self.frustrated_cache is not None:
-            return self.frustrated_cache
-        else:
-            clusters, _ = self.cluster()
-            cluster_of = {n: i for i, c in enumerate(clusters) for n in c}
-            frustrated = []
-            for a, b, data in self.g.edges(data=True):
-                # Only keep the center's edges
-                if data["source"] != "center":
-                    continue
-
-                believed_same = data["weight"] > 0
-                clustered_same = cluster_of[a] == cluster_of[b]
-
-                if believed_same != clustered_same:
-                    frustrated.append((a, b, data["weight"], data["source"]))
-
-            self.frustrated_cache = frustrated
-            return frustrated
+        with self.edit_lock:
+            edges = [
+                (a, b, data["weight"], data["source"])
+                for a, b, data in self.g.edges(data=True)
+                if data["source"] == "center" and abs(data["weight"]) <= margin
+            ]
+        return sorted(edges, key=lambda edge: abs(edge[2]))
