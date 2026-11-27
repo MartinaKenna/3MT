@@ -22,7 +22,7 @@ scripts/run_all.sh --train --calibrate
 scripts/run_all.sh
 
 # Without docker (e.g. on a cloud GPU pod), run the services as local processes in the active environment
-scripts/run_all.sh --native
+scripts/run_native.sh
 
 # Evaluate the last run again: save results to output/eval.json
 python scripts/evaluate.py data/mtmmc16_common/test output --one-fps
