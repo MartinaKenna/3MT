@@ -26,18 +26,12 @@ class Scorer:
         crops = [d["crop"] for d in tracklet["detections"] if d["crop"] is not None]
         return self.reid.embed(crops) if crops else None
 
-    def similarity(self, a, b):
-        """Return the similarity of two tracklets, or None if either has no crops."""
-        embeddings_a, embeddings_b = self.embed(a), self.embed(b)
+    def score(self, embeddings_a, embeddings_b, prior):
+        """Return the belief weight for a pair of tracklets from their embeddings.
+
+        Return prior if either tracklet has no embeddings.
+        """
         if embeddings_a is None or embeddings_b is None:
-            return None
-        return embedding_similarity(embeddings_a, embeddings_b)
-
-    def score(self, a, b, prior):
-        """Return the belief weight for the pair."""
-        sim = self.similarity(a, b)
-        if sim is None:
-            log.warning('No crops to score tracklets %s and %s', a["track_id"], b["track_id"])
+            log.warning('No crops to score a pair of tracklets')
             return prior
-
-        return self.calibration.weight(sim)
+        return self.calibration.weight(embedding_similarity(embeddings_a, embeddings_b))

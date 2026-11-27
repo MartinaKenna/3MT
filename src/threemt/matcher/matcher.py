@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 class Matcher:
     """Matcher agent.
 
-    The matcher periodically asks the tuple center for the edges to review.
+    The matcher asks the tuple center for the edges to review.
     For each selected edge it pulls the two tracklets from their cameras,
     scores them and posts the resulting belief.
     """
@@ -24,32 +24,34 @@ class Matcher:
         # Decides the belief weight of a pair of tracklets
         self.scorer = scorer
 
-        # Interval before polling tracklets
+        # Interval before polling again when there is nothing left to review
         self.poll_interval = poll_interval
         # Edges to process before asking for the list again
         self.batch_size = batch_size
 
         # Shutdown condition
         self.done = False
+        # Number of edges reviewed so far
+        self.reviewed = 0
+        # Cache tracklet embeddings
+        self.embeddings = {}
 
     def step(self):
-        """Get review list and review batch.
+        """Review one batch of the most uncertain edges.
 
-        When all cameras are done and there are no edges to review,
-        tell the tuple center that the matcher is done.
+        When all cameras are done, stop and return number of unreviewed edges.
         """
         cameras_done = self.client.status()["cameras_done"]
         edges = self.client.review()
-        log.info('%d edges to review', len(edges))
 
-        if cameras_done and not edges and not self.done:
+        if cameras_done:
             self.client.done("matcher")
             self.done = True
-            log.info('All cameras are done and nothing is left to review')
+            log.info('Cameras are done: stopping after %d reviews, with %d edges unreviewed', self.reviewed, len(edges))
+            return False
 
         selected = self.select_edges(edges)
-        log.info('%d edges to process', len(selected))
-
+        start = time.monotonic()
         for edge in selected:
             try:
                 weight = self.process_edge(edge)
@@ -57,17 +59,28 @@ class Matcher:
                 log.warning('Camera request failed for edge %s - %s: %s', edge["a"], edge["b"], error)
                 continue
             self.client.add_belief("matcher", edge["a"], edge["b"], weight)
+            self.reviewed += 1
+        if selected:
+            log.info('Reviewed %d of %d uncertain edges in %.2f s', len(selected), len(edges), time.monotonic() - start)
 
-        return edges
+        return len(edges) > len(selected)
 
     def process_edge(self, edge):
         """Return the matcher's belief weight for the edge."""
-        a = self.cameras.get_tracklet(edge["a"]["camera_url"], edge["a"]["track_id"])
-        b = self.cameras.get_tracklet(edge["b"]["camera_url"], edge["b"]["track_id"])
-        if a is None or b is None:
-            log.warning('Camera does not know a tracklet of edge %s - %s', edge["a"], edge["b"])
-            return edge["weight"]
-        return self.scorer.score(a, b, edge["weight"])
+        return self.scorer.score(self.embed(edge["a"]), self.embed(edge["b"]), edge["weight"])
+
+    def embed(self, ref):
+        """Return the crop embeddings.
+
+        Pulling tracklet from its camera if first time reviewing.
+        """
+        key = (ref["camera_id"], ref["track_id"])
+        if key not in self.embeddings:
+            tracklet = self.cameras.get_tracklet(ref["camera_url"], ref["track_id"])
+            if tracklet is None:
+                log.warning('Camera does not know tracklet %s', ref)
+            self.embeddings[key] = None if tracklet is None else self.scorer.embed(tracklet)
+        return self.embeddings[key]
 
     def select_edges(self, edges):
         """Select the edges to process."""
@@ -75,13 +88,17 @@ class Matcher:
         return sorted(edges, key=lambda edge: abs(edge["weight"]))[:self.batch_size]
 
     def run(self):
-        """Poll the tuple center forever."""
+        """Review edges until the cameras are done, then idle until stopped."""
         while True:
-            try:
-                self.step()
-            except httpx.HTTPError as error:
-                log.warning('Tuple center request failed: %s', error)
-            time.sleep(self.poll_interval)
+            busy = False
+            if not self.done:
+                try:
+                    busy = self.step()
+                except httpx.HTTPError as error:
+                    log.warning('Tuple center request failed: %s', error)
+            # Poll again right away if edges are waiting
+            if not busy:
+                time.sleep(self.poll_interval)
 
 
 if __name__ == "__main__":
@@ -96,8 +113,8 @@ if __name__ == "__main__":
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     TUPLE_CENTER_URL = os.environ["TUPLE_CENTER_URL"]
-    POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "5"))
-    BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "10"))
+    POLL_INTERVAL = float(os.environ["POLL_INTERVAL"])
+    BATCH_SIZE = int(os.environ["BATCH_SIZE"])
     REID_WEIGHTS = os.environ["REID_WEIGHTS"]
     CALIBRATION = os.environ["CALIBRATION"]
 
