@@ -1,11 +1,15 @@
 """Belief graph for the tuple center."""
 
 
+import logging
 import threading
+import time
 from collections import defaultdict
 
 import networkx as nx
 from threemt.tuple_center.clustering import gaec, kernighan_lin
+
+log = logging.getLogger(__name__)
 
 
 # GRAPH
@@ -71,9 +75,17 @@ class BeliefGraph:
         with self.edit_lock:
             graph = self.g.copy()
 
+        start = time.perf_counter()
         labels = gaec(graph)
+        gaec_time = time.perf_counter() - start
         if refine:
+            start = time.perf_counter()
             labels = kernighan_lin(graph, labels)
+            log.info('Clustered %d nodes, %d edges: gaec %.3fs, kernighan-lin %.3fs',
+                     graph.number_of_nodes(), graph.number_of_edges(), gaec_time, time.perf_counter() - start)
+        else:
+            log.info('Clustered %d nodes, %d edges: gaec %.3fs',
+                     graph.number_of_nodes(), graph.number_of_edges(), gaec_time)
         clusters = defaultdict(set)
         for node, label in labels.items():
             clusters[label].add(node)
