@@ -1,7 +1,8 @@
 """Fit the calibrations that map similarities to belief weights.
 
-Fit both ReID and Matcher calibration modules on candidate pairs, i.e. on pairs the
-tuple centers would form beliefs on. (we might want to revise this decision later on)
+The center calibration is fitted on candidate pairs, i.e. the pairs the tuple center forms beliefs on.
+The matcher calibration is fitted on the candidate pairs the matcher reviews,
+i.e. those whose center weight is within the review margin.
 """
 
 import json
@@ -25,6 +26,7 @@ from threemt.camera.tracker import BotSortTracker, GroundTruthTracker
 from threemt.camera.tracklet_builder import Tracklet
 from threemt.matcher.scorer import Scorer, embedding_similarity
 from threemt.matcher.solider import SoliderReID
+from threemt.tuple_center.calibration import Calibration
 from threemt.tuple_center.candidates import CandidateIndex
 
 log = logging.getLogger(__name__)
@@ -168,19 +170,26 @@ if __name__ == "__main__":
         tracklets |= camera_tracklets
         gt_ids |= camera_gt_ids
 
-    # Get candidate pairs, reid similarities, and matcher similarities
-    pairs = candidate_pairs( # contains paris and reid similarities
+    # Get candidate pairs with their reid similarities
+    pairs = candidate_pairs(
         tracklets,
         int(settings["INDEX_WINDOW"]),
         int(settings["INDEX_TOP_K"]),
         float(settings["INDEX_MIN_SIMILARITY"]),
     )
-    matcher_sims = matcher_similarities(pairs, tracklets, args.dataset_dir, scorer, int(settings["MAX_FRAMES"]))
 
     # Label of each pair: whether its two tracklets have the same gt id
     same = [gt_ids[a] == gt_ids[b] for a, b, _ in pairs]
     log.info("%d candidate pairs, %.1f%% with the same gt id", len(pairs), 100 * np.mean(same))
 
-    # One calibration per source, saved where the tuple center and the matcher load it
+    # Fit the center calibration on all candidate pairs, saved where the tuple center loads it
     fit([sim for _, _, sim in pairs], same, Path(settings["CENTER_CALIBRATION"]))
-    fit(matcher_sims, same, Path(settings["MATCHER_CALIBRATION"]))
+
+    # Fit the matcher calibration on uncertain pairs
+    center_calibration = Calibration(settings["CENTER_CALIBRATION"])
+    margin = float(settings["REVIEW_MARGIN"])
+    reviewed = [i for i, (_, _, sim) in enumerate(pairs) if abs(center_calibration.weight(sim)) <= margin]
+    log.info("%d pairs within the review margin %g", len(reviewed), margin)
+    if reviewed:
+        matcher_sims = matcher_similarities([pairs[i] for i in reviewed], tracklets, args.dataset_dir, scorer, int(settings["MAX_FRAMES"]))
+        fit(matcher_sims, [same[i] for i in reviewed], Path(settings["MATCHER_CALIBRATION"]))

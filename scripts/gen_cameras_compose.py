@@ -18,7 +18,7 @@ BUILD_TEMPLATE = ROOT / "scripts" / "camera.build.yaml"
 
 # Have each camera use the same docker port
 # Assign a different host port to each camera 127.0.0.1:FIRST_HOST_PORT + i
-FIRST_HOST_PORT = 8001
+FIRST_HOST_PORT = 18001
 CAMERA_PORT = 8001
 
 
