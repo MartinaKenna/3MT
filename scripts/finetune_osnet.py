@@ -28,6 +28,7 @@ from ultralytics.utils.export.engine import onnx2engine, torch2onnx
 from ultralytics.utils.torch_utils import qat_state, restore_qat
 
 from threemt.camera.reid import OSNetReID
+from fit_calibration import num_calib_frames
 from threemt.camera.source import FrameSource
 
 log = logging.getLogger(__name__)
@@ -57,7 +58,7 @@ LABEL_SMOOTHING = 0.1
 
 def parse_args():
     parser = ArgumentParser()
-    parser.add_argument("dataset_dir", type=Path, help="dataset with gt.txt")
+    parser.add_argument("dataset_dirs", type=Path, nargs="+", help="datasets with one camera directory with gt.txt per camera")
     parser.add_argument("--weights", type=Path, default=Path("models/osnet_x0_25_msmt17.pt"))
     parser.add_argument("--model-name", default="osnet_x0_25_mtmmc")
     parser.add_argument("--qat", action="store_true")
@@ -66,7 +67,6 @@ def parse_args():
     parser.add_argument("--instances", type=int, default=4, help="crops per identity per training batch")
     parser.add_argument("--lr", type=float, default=3.5e-4)
     parser.add_argument("--stride", type=int, default=5)
-    parser.add_argument("--val-fraction", type=float, default=0.2, help="last fraction of each camera used for val")
     parser.add_argument("--calibration-batches", type=int, default=16)
     parser.add_argument("--workers", type=int, default=8)
     return parser.parse_args()
@@ -77,7 +77,7 @@ def parse_args():
 class CropDataset(Dataset):
     """Torch dataset: yields a sample given an index."""
 
-    def __init__(self, camera_dirs, stride, val_fraction, split, input_shape):
+    def __init__(self, camera_dirs, stride, split, input_shape):
         self.input_shape = input_shape
         self.train = split == "train"
         # (frame path, camera index, box, person id)
@@ -86,10 +86,11 @@ class CropDataset(Dataset):
         for camera, camera_dir in enumerate(camera_dirs):
             source = FrameSource(camera_dir)
 
-            # Split each camera: first frames are train, last are val
-            first_val = int(source.num_frames * (1 - val_fraction))
+            # Split each camera: the held-out frames are val, the others train
+            # Both sample the multiples of the stride, so that a sparse gt is sampled in both
+            first_val = source.num_frames - num_calib_frames(source.num_frames)
             height, width = cv2.imread(str(camera_dir / "frames" / "000000.jpg")).shape[:2]
-            frames = range(0, first_val, stride) if self.train else range(first_val, source.num_frames, stride)
+            frames = [idx for idx in range(0, source.num_frames, stride) if (idx < first_val) == self.train]
 
             # One item per ground-truth box
             for idx in frames:
@@ -261,10 +262,10 @@ if __name__ == "__main__":
     logging.getLogger("modelopt").propagate = False
 
 
-    camera_dirs = sorted(args.dataset_dir.glob("c*"))
+    camera_dirs = [camera_dir for dataset_dir in args.dataset_dirs for camera_dir in sorted(dataset_dir.iterdir())]
     mode = "QAT" if args.qat else "full precision"
     output_path = Path("models") / f"{args.model_name}{'_qat' if args.qat else ''}.pt"
-    log.info("Fine-tuning %s in %s on %d cameras from %s", args.weights, mode, len(camera_dirs), args.dataset_dir)
+    log.info("Fine-tuning %s in %s on %d cameras from %s", args.weights, mode, len(camera_dirs), args.dataset_dirs)
 
     # The boxmot backend gives the model, its device and the preprocessing it expects
     backend = BoxmotReID(weights=args.weights, device="cuda:0", half=False).get_backend()
@@ -272,8 +273,8 @@ if __name__ == "__main__":
     model.loss = "triplet"
 
     # Datasets
-    train_set = CropDataset(camera_dirs, args.stride, args.val_fraction, "train", backend.input_shape)
-    val_set = CropDataset(camera_dirs, args.stride, args.val_fraction, "val", backend.input_shape)
+    train_set = CropDataset(camera_dirs, args.stride, "train", backend.input_shape)
+    val_set = CropDataset(camera_dirs, args.stride, "val", backend.input_shape)
     log.info(
         "Train: %d crops of %d identities. Val: %d crops of %d identities.",
         len(train_set), len(train_set.person_ids), len(val_set), len(val_set.person_ids),

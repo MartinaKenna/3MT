@@ -29,7 +29,7 @@ if [ $TRAIN -eq 1 ]; then
         --model-name "$(basename "$YOLO_WEIGHTS" _qat.engine)" \
         --imgsz "$DETECTOR_IMGSZ" \
         --qat || exit 1
-    python3 scripts/finetune_osnet.py "$TRAIN_DIR" \
+    python3 scripts/finetune_osnet.py $TRAIN_DIR \
         --weights "$OSNET_BASE_WEIGHTS" \
         --model-name "$(basename "$OSNET_WEIGHTS" _qat.engine)" \
         --qat || exit 1
@@ -37,8 +37,11 @@ fi
 
 # Fit the calibrations after training, as they depend on the detector and OSNet
 if [ $CALIBRATE -eq 1 ]; then
-    python3 scripts/fit_calibration.py "$TRAIN_DIR" || exit 1
+    python3 scripts/fit_calibration.py $TRAIN_DIR || exit 1
 fi
+
+# If the matcher is off, do not review edges
+[ "$MATCHER" = 1 ] || export REVIEW_MARGIN=0
 
 # One camera per camera dir of the dataset, each on its own port
 CAMERA_IDS=$(for f in "$TEST_DIR"/*/camera.json; do basename "$(dirname "$f")"; done)
@@ -59,7 +62,7 @@ mkdir -p output
 : > output/run.log
 
 service tuple-center CALIBRATION="$CENTER_CALIBRATION" INDEX_WINDOW="$INDEX_WINDOW" INDEX_TOP_K="$INDEX_TOP_K" \
-    INDEX_MIN_SIMILARITY="$INDEX_MIN_SIMILARITY" REVIEW_MARGIN="$REVIEW_MARGIN" REFINE_INTERVAL="$REFINE_INTERVAL" \
+    REVIEW_MARGIN="$REVIEW_MARGIN" REFINE_INTERVAL="$REFINE_INTERVAL" \
     CAMERAS="$CAMERAS" uvicorn threemt.tuple_center.server:app --host 127.0.0.1 --port 8000
 until curl -sf http://127.0.0.1:8000/health > /dev/null; do sleep 1; done
 
@@ -105,7 +108,7 @@ wait
 
 # Evaluate the run if it completed
 if [ $EXIT_CODE -eq 0 ]; then
-    python3 scripts/evaluate.py "$TEST_DIR" output --one-fps || EXIT_CODE=1
+    python3 scripts/evaluate.py "$TEST_DIR" output --eval-fps "$EVAL_FPS" || EXIT_CODE=1
 fi
 
 # Delete the saved frames

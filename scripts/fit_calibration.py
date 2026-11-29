@@ -11,6 +11,7 @@ from argparse import ArgumentParser
 from collections import Counter
 from pathlib import Path
 
+import cv2
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from sklearn.linear_model import LogisticRegression
@@ -33,6 +34,13 @@ log = logging.getLogger(__name__)
 
 # Smallest IoU needed to associated a pred with a gt
 MIN_IOU = 0.5
+
+# Calibration split
+CALIB_FRAC = 0.2
+
+def num_calib_frames(num_frames):
+    """Return number of frames held out for calibration."""
+    return num_frames - int(num_frames * (1 - CALIB_FRAC))
 
 
 def iou(a, b):
@@ -63,22 +71,27 @@ def match_gt_ids(pred_boxes, gt_detections):
 
 
 def extract_tracklets(camera_dir, yolo, reid, patience, use_gt):
-    """Run camera tracker to get predicted tracklets and match each detection to a gt identity."""
+    """Run camera tracker on the held-out frames to get predicted tracklets and match each detection to a gt identity."""
     source = FrameSource(camera_dir)
     gt_detector = GroundTruthDetector(source.gt)
     detector = gt_detector if use_gt else yolo
     tracker = GroundTruthTracker(patience=patience) if use_gt else BotSortTracker(patience=patience)
 
+    # Retrieve annotated frames
+    annotated = set(source.gt)
     tracklets, matched_gt_ids = {}, {}
-    for idx, frame, _ in tqdm(source, desc=camera_dir.name):
+    for idx in tqdm(range(source.num_frames - num_calib_frames(source.num_frames), source.num_frames), desc=camera_dir.name):
+        frame = cv2.imread(str(camera_dir / "frames" / f"{idx:06d}.jpg"))
         pred_tracks, embeddings = track_frame(idx, frame, detector, reid, tracker)
         frame_gt_ids = match_gt_ids(pred_tracks[:, :4], gt_detector.detect(idx, frame))
         for (x1, y1, x2, y2, track_id, conf, _, det_idx), gt_id in zip(pred_tracks, frame_gt_ids):
             key = (camera_dir.name, int(track_id))
             tracklets.setdefault(key, Tracklet(*key)).add(idx, np.array([x1, y1, x2, y2]), conf, embeddings[int(det_idx)])
-            matched_gt_ids.setdefault(key, []).append(gt_id)
+            if idx in annotated:
+                matched_gt_ids.setdefault(key, []).append(gt_id)
 
-    gt_ids = {}
+    # Tracklets without annotated frames get their own id
+    gt_ids = {key: key for key in tracklets}
     for key, tracklet_gt_ids in matched_gt_ids.items():
         gt_id = Counter(tracklet_gt_ids).most_common(1)[0][0]
         gt_ids[key] = key if gt_id is None else gt_id
@@ -88,15 +101,15 @@ def extract_tracklets(camera_dir, yolo, reid, patience, use_gt):
     return tracklets, gt_ids
 
 
-def candidate_pairs(tracklets, window, top_k, min_similarity):
+def candidate_pairs(tracklets, window, top_k):
     """Return candidate pairs.
 
     Candidate pairs are tracklet pairs the tuple center would form beliefs on.
     """
-    index = CandidateIndex(k=top_k, window=window, min_similarity=min_similarity)
+    index = CandidateIndex(k=top_k, window=window)
     pairs = []
     for key, tracklet in sorted(tracklets.items(), key=lambda item: item[1].frame_ids[-1]):
-        pairs += [(candidate, key, sim) for candidate, sim in index.search(tracklet.frame_ids[0], tracklet.appearance)]
+        pairs += [(candidate, key, sim) for candidate, sim in index.search(key, tracklet.frame_ids[0], tracklet.appearance)]
         index.add(key, tracklet.frame_ids[-1], tracklet.appearance)
     return pairs
 
@@ -111,7 +124,7 @@ def served_tracklet(camera_dir, tracklet, max_frames):
     return {"detections": [{"crop": frames.read_crop(d["frame"], d["box"])} for d in sample_detections(detections, max_frames)]}
 
 
-def matcher_similarities(pairs, tracklets, dataset_dir, scorer, max_frames):
+def matcher_similarities(pairs, tracklets, camera_dirs, scorer, max_frames):
     """Return the matcher's similarity of each pair.
 
     Each tracklet is embedded once and its crops are dropped right away:
@@ -119,7 +132,7 @@ def matcher_similarities(pairs, tracklets, dataset_dir, scorer, max_frames):
     """
     keys = {key for a, b, _ in pairs for key in (a, b)}
     embeddings = {
-        key: scorer.embed(served_tracklet(dataset_dir / key[0], tracklets[key], max_frames))
+        key: scorer.embed(served_tracklet(camera_dirs[key[0]], tracklets[key], max_frames))
         for key in tqdm(keys, desc="matcher")
     }
     return [embedding_similarity(embeddings[a], embeddings[b]) for a, b, _ in pairs]
@@ -144,7 +157,7 @@ def load_settings():
 
 def parse_args():
     parser = ArgumentParser()
-    parser.add_argument("dataset_dir", type=Path, help="train dataset dir, with one directory per camera")
+    parser.add_argument("dataset_dirs", type=Path, nargs="+", help="train dataset dirs, each with one directory per camera of the same scene")
     return parser.parse_args()
 
 
@@ -157,26 +170,24 @@ if __name__ == "__main__":
     log.setLevel(logging.INFO)
 
     use_gt = settings["USE_GT"] == "1"
-    log.info("Extracting tracklets from %s with %s", args.dataset_dir, "ground truth" if use_gt else "detections")
+    log.info("Extracting tracklets from %s with %s", args.dataset_dirs, "ground truth" if use_gt else "detections")
     # Load the models
     yolo = None if use_gt else YOLODetector(weights=settings["YOLO_WEIGHTS"], imgsz=int(settings["DETECTOR_IMGSZ"]))
     osnet = OSNetReID(weights=settings["OSNET_WEIGHTS"])
     scorer = Scorer(SoliderReID(weights=settings["SOLIDER_WEIGHTS"]), calibration=None)
 
     # Pred tracklets of all cameras, and the gt id of each box
-    tracklets, gt_ids = {}, {}
-    for camera_dir in sorted(args.dataset_dir.iterdir()):
-        camera_tracklets, camera_gt_ids = extract_tracklets(camera_dir, yolo, osnet, int(settings["PATIENCE"]), use_gt)
-        tracklets |= camera_tracklets
-        gt_ids |= camera_gt_ids
-
-    # Get candidate pairs with their reid similarities
-    pairs = candidate_pairs(
-        tracklets,
-        int(settings["INDEX_WINDOW"]),
-        int(settings["INDEX_TOP_K"]),
-        float(settings["INDEX_MIN_SIMILARITY"]),
-    )
+    # Candidate pairs with their reid similarities are formed within each dataset dir, as the tuple center would
+    camera_dirs = {camera_dir.name: camera_dir for dataset_dir in args.dataset_dirs for camera_dir in sorted(dataset_dir.iterdir())}
+    tracklets, gt_ids, pairs = {}, {}, []
+    for dataset_dir in args.dataset_dirs:
+        scene_tracklets = {}
+        for camera_dir in sorted(dataset_dir.iterdir()):
+            camera_tracklets, camera_gt_ids = extract_tracklets(camera_dir, yolo, osnet, int(settings["PATIENCE"]), use_gt)
+            scene_tracklets |= camera_tracklets
+            gt_ids |= camera_gt_ids
+        tracklets |= scene_tracklets
+        pairs += candidate_pairs(scene_tracklets, int(settings["INDEX_WINDOW"]), int(settings["INDEX_TOP_K"]))
 
     # Label of each pair: whether its two tracklets have the same gt id
     same = [gt_ids[a] == gt_ids[b] for a, b, _ in pairs]
@@ -191,5 +202,5 @@ if __name__ == "__main__":
     reviewed = [i for i, (_, _, sim) in enumerate(pairs) if abs(center_calibration.weight(sim)) <= margin]
     log.info("%d pairs within the review margin %g", len(reviewed), margin)
     if reviewed:
-        matcher_sims = matcher_similarities([pairs[i] for i in reviewed], tracklets, args.dataset_dir, scorer, int(settings["MAX_FRAMES"]))
+        matcher_sims = matcher_similarities([pairs[i] for i in reviewed], tracklets, camera_dirs, scorer, int(settings["MAX_FRAMES"]))
         fit(matcher_sims, [same[i] for i in reviewed], Path(settings["MATCHER_CALIBRATION"]))

@@ -31,7 +31,7 @@ if [ $TRAIN -eq 1 ]; then
         --model-name "$(basename "$YOLO_WEIGHTS" _qat.engine)" \
         --imgsz "$DETECTOR_IMGSZ" \
         --qat || exit 1
-    python3 scripts/finetune_osnet.py "$TRAIN_DIR" \
+    python3 scripts/finetune_osnet.py $TRAIN_DIR \
         --weights "$OSNET_BASE_WEIGHTS" \
         --model-name "$(basename "$OSNET_WEIGHTS" _qat.engine)" \
         --qat || exit 1
@@ -39,8 +39,11 @@ fi
 
 # Fit the calibrations after training, as they depend on the detector and OSNet
 if [ $CALIBRATE -eq 1 ]; then
-    python3 scripts/fit_calibration.py "$TRAIN_DIR" || exit 1
+    python3 scripts/fit_calibration.py $TRAIN_DIR || exit 1
 fi
+
+# If the matcher is off, do not review edges
+[ "$MATCHER" = 1 ] || export REVIEW_MARGIN=0
 
 # Create the camera services
 python3 scripts/gen_cameras_compose.py "$TEST_DIR" || exit 1
@@ -76,7 +79,7 @@ docker compose down
 
 # Evaluate the run if it completed
 if [ $EXIT_CODE -eq 0 ]; then
-    python3 scripts/evaluate.py "$TEST_DIR" output --one-fps || EXIT_CODE=1
+    python3 scripts/evaluate.py "$TEST_DIR" output --eval-fps "$EVAL_FPS" || EXIT_CODE=1
 fi
 
 # Delete the saved frames

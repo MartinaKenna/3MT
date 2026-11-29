@@ -32,7 +32,7 @@ def parse_args():
     parser = ArgumentParser()
     parser.add_argument("dataset_dir", type=Path)
     parser.add_argument("output_dir", type=Path)
-    parser.add_argument("--one-fps", action="store_true", help="keep one frame per second, as in the MTMMC paper")
+    parser.add_argument("--eval-fps", type=float, required=True, help="frames per second to evaluate: 1 as in the MTMMC paper, 2 for the annotated Wildtrack frames")
     return parser.parse_args()
 
 
@@ -67,18 +67,12 @@ def accumulate(gt, preds, gt_id, pred_id):
     )
 
 
-def load_camera(camera_dir, output_dir, one_fps):
-    """Return gt and preds of a camera.
-
-    Allow user to keep one frame per second to compare to MTMMC.
-    """
+def load_camera(camera_dir, output_dir, eval_fps):
+    """Return gt and preds of a camera, on eval_fps frames per second."""
     gt = load_gt(camera_dir)
     preds = load_preds(output_dir, camera_dir.name)
-    if one_fps:
-        fps = json.loads((camera_dir / "camera.json").read_text())["fps"]
-        gt = gt[gt.FrameId % fps == 0]
-        preds = preds[preds.FrameId % fps == 0]
-    return gt, preds
+    step = round(json.loads((camera_dir / "camera.json").read_text())["fps"] / eval_fps)
+    return gt[gt.FrameId % step == 0], preds[preds.FrameId % step == 0]
 
 
 def separate(gt, preds, index):
@@ -98,7 +92,7 @@ if __name__ == "__main__":
 
     # Load the ground truth and the predicted boxes of each camera
     cameras = [
-        (camera_dir.name, *load_camera(camera_dir, args.output_dir, args.one_fps))
+        (camera_dir.name, *load_camera(camera_dir, args.output_dir, args.eval_fps))
         for camera_dir in sorted(args.dataset_dir.iterdir())
     ]
 
