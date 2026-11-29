@@ -1,31 +1,32 @@
 # 3MT
 
-## Training and evaluating on MTMMC
-
-Each camera is split in time: the first half is for training, the second half is held out and only the full system sees it.
+Settings live in one file per dataset (`.env.mtmmc`, `.env.wildtrack`, `.env.epfl`); copy the one you want to `.env`.
+Each train camera's last 20% is held out: YOLO and OSNet validate on it, and the calibrations are fitted on it.
 
 ```bash
-# Convert all 16 cameras of the scene into data/mtmmc16_common/train and data/mtmmc16_common/test
-python scripts/convert_mtmmc.py <path to extracted scene, e.g. s01> data/mtmmc16_common
-
-# YOLO format (train/val from the train half, test from the held-out half)
-python scripts/mtmmc_to_yolo.py data/mtmmc16_common data/mtmmc16_YOLO
-
-# Fine-tune YOLO and OSNet with QAT into INT8 TensorRT engines (--train), fit the calibrations
-# mapping the OSNet and SOLIDER similarities to belief weights (--calibrate), both on TRAIN_DIR,
-# then run the system on TEST_DIR and evaluate it. All paths and settings are in .env,
-# used by the services too.
-# With USE_GT=1 in .env, the cameras track the ground truth boxes instead of the detections
-scripts/run_all.sh --train --calibrate
-
-# Later runs reuse the models and calibrations. Calibrate again after changing .env, USE_GT included
-scripts/run_all.sh
-
-# Without docker (e.g. on a cloud GPU pod), run the services as local processes in the active environment
-scripts/run_native.sh
-
-# Evaluate the last run again: save results to output/eval.json
-python scripts/evaluate.py data/mtmmc16_common/test output --one-fps
+scripts/run_all.sh --train --calibrate   # train, calibrate, run on TEST_DIR, evaluate
+scripts/run_all.sh                       # reuse models and calibrations
+scripts/run_native.sh                    # same, without docker
+python scripts/evaluate.py "$TEST_DIR" output --eval-fps "$EVAL_FPS"
 ```
 
-Models are saved in `models/`.
+Key settings: `MATCHER` (1 on, 0 off), `EVAL_FPS` (1 MTMMC, 2 Wildtrack, 1 EPFL), `INDEX_TOP_K`, `USE_GT`.
+
+## Data
+
+```bash
+# MTMMC: 16 cameras of s01, split in half
+cp .env.mtmmc .env
+python scripts/convert_mtmmc.py <scene dir> data/mtmmc16_common
+python scripts/to_yolo.py data/mtmmc16_YOLO --train data/mtmmc16_common/train --test data/mtmmc16_common/test
+
+# Wildtrack: first 200 s, undistorted, 10 fps; last 30 s for test
+cp .env.wildtrack .env
+python scripts/convert_wildtrack.py <video dir> <Wildtrack dir> data/wildtrack10
+python scripts/to_yolo.py data/wildtrack10_YOLO --train data/wildtrack10/tune --test data/wildtrack10/test --stride 5
+
+# EPFL: lab6p, passageway1, terrace1; boxes projected from the ground-plane gt; last 15% for test
+cp .env.epfl .env
+python scripts/convert_epfl.py <EPFL dir> data/epfl25
+python scripts/to_yolo.py data/epfl25_YOLO --train data/epfl25/{lab6p,passageway1,terrace1}/tune --test data/epfl25/{lab6p,passageway1,terrace1}/test --stride 25
+```
