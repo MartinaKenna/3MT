@@ -34,7 +34,6 @@ logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
 INDEX_WINDOW = int(os.environ["INDEX_WINDOW"])
 INDEX_TOP_K = int(os.environ["INDEX_TOP_K"])
-INDEX_MIN_SIMILARITY = float(os.environ["INDEX_MIN_SIMILARITY"])
 CALIBRATION = os.environ["CALIBRATION"]
 REVIEW_MARGIN = float(os.environ["REVIEW_MARGIN"])
 REFINE_INTERVAL = float(os.environ["REFINE_INTERVAL"])
@@ -44,7 +43,6 @@ CAMERAS = dict(pair.split("=", 1) for pair in os.environ["CAMERAS"].split(","))
 center = TupleCenter(
     window=INDEX_WINDOW,
     top_k=INDEX_TOP_K,
-    min_similarity=INDEX_MIN_SIMILARITY,
     calibration=Calibration(CALIBRATION),
     review_margin=REVIEW_MARGIN,
     refine_interval=REFINE_INTERVAL,

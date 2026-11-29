@@ -72,7 +72,7 @@ class TupleCenter:
     Implements context manager protocol.
     """
 
-    def __init__(self, window, top_k, min_similarity, calibration, review_margin, refine_interval, cameras):
+    def __init__(self, window, top_k, calibration, review_margin, refine_interval, cameras):
         # Camera id -> URL where the camera serves its tracklets
         self.camera_urls = cameras
 
@@ -89,7 +89,7 @@ class TupleCenter:
         self.lock = threading.Lock()
 
         # Initialize index and graph
-        self.index = CandidateIndex(window=window, k=top_k, min_similarity=min_similarity)
+        self.index = CandidateIndex(window=window, k=top_k)
         self.graph = BeliefGraph()
 
         self.calibration = calibration
@@ -130,8 +130,8 @@ class TupleCenter:
                 appearance=vector.tobytes()
             )
 
-            # Retrieve top k candidates (tracklets that ended before this one started)
-            candidates = self.index.search(t.start_frame, vector)
+            # Retrieve top k candidates (tracklets that ended before this one started or overlap on other cameras)
+            candidates = self.index.search(key, t.start_frame, vector)
 
             # Initialize Belief db rows: one per candidate, weighted by similarity
             belief_rows = [

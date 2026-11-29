@@ -15,17 +15,12 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 class CandidateIndex:
-    """Find earlier: tracklets that might share the same identity.
+    """Keep and index of tracklets that might share the same identity."""
 
-    Retrieves up to K previously concluded tracks within given window
-    whose similarity is at least min_similarity.
-    """
-
-    def __init__(self, k, window, min_similarity, normalize=lambda x: x / np.linalg.norm(x)):
+    def __init__(self, k, window, normalize=lambda x: x / np.linalg.norm(x)):
         """Contructor."""
         self.k = k
         self.window = window # In frames
-        self.min_similarity = min_similarity
         self.normalize = normalize
 
         # Parallel lists
@@ -40,12 +35,13 @@ class CandidateIndex:
         self.vectors.append(self.normalize(vector))
         log.debug("add %s end=%s (size=%d)", key, end, len(self.keys))
 
-    def search(self, start, vector):
-        """Return up to k closest tracklets that ended before start and are similar enough."""
+    def search(self, key, start, vector):
+        """Return up to k most similar tracklets."""
 
-        # Filter by ending time: ended before start, within window
+        # Filter by ending time: ended within window before start, or overlapping on another camera
         ends = np.array(self.ends)
-        idx = np.flatnonzero((ends < start) & (ends >= start - self.window))
+        other_camera = np.array([k[0] != key[0] for k in self.keys], dtype=bool)
+        idx = np.flatnonzero((ends >= start - self.window) & ((ends < start) | other_camera))
 
         if len(idx) == 0:
             log.debug("search start=%s -> 0 candidates (size=%d)", start, len(self.keys))
@@ -55,7 +51,7 @@ class CandidateIndex:
         query = self.normalize(vector)
         sims = np.stack([self.vectors[i] for i in idx]) @ query
 
-        candidates = [(self.keys[i], float(s)) for i, s in zip(idx, sims) if s >= self.min_similarity]
+        candidates = [(self.keys[i], float(s)) for i, s in zip(idx, sims)]
         candidates.sort(key=lambda c: c[1], reverse=True)
         top_k = candidates[:self.k]
 
