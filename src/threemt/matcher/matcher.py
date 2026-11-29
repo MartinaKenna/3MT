@@ -43,15 +43,16 @@ class Matcher:
     def step(self):
         """Review one batch of the most uncertain edges.
 
-        When all cameras are done, stop and return number of unreviewed edges.
+        When all cameras are done and nothing is left to review,
+        tell the tuple center that the matcher is done.
         """
         cameras_done = self.client.status()["cameras_done"]
         edges = self.client.review()
 
-        if cameras_done:
+        if cameras_done and not edges:
             self.client.done("matcher")
             self.done = True
-            log.info('Cameras are done: stopping after %d reviews, with %d edges unreviewed', self.reviewed, len(edges))
+            log.info('Cameras are done and nothing is left to review: stopping after %d reviews', self.reviewed)
             return False
 
         selected = self.select_edges(edges)
