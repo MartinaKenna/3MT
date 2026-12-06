@@ -7,10 +7,8 @@ import logging
 import os
 import numpy as np
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
 
 from threemt.tuple_center.calibration import Calibration
 from threemt.tuple_center.center import (
@@ -112,14 +110,3 @@ def review():
     """Return the edges for the matcher to review."""
     return center.review()
 
-
-@app.get("/graph")
-def graph():
-    """Return the belief graph for the graph viewer."""
-    return center.graph.snapshot(center.review_margin)
-
-
-@app.get("/viewer")
-def viewer():
-    """Serve the graph viewer page."""
-    return FileResponse(Path(__file__).parent / "viewer.html")
