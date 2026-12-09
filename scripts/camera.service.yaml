@@ -9,6 +9,7 @@ $build    image: camera
       SYNC_CAMERAS: "$${SYNC_CAMERAS}"
       MODEL_PATH: "$${YOLO_WEIGHTS}"
       DETECTOR_IMGSZ: "$${DETECTOR_IMGSZ}"
+      DETECTOR_CONF: "$${DETECTOR_CONF:-0.25}"
       DETECTOR_LATENCY: "0.012"
       REID_WEIGHTS: "$${OSNET_WEIGHTS}"
       REID_LATENCY: "0.002"

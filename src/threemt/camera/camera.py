@@ -92,6 +92,7 @@ if __name__ == "__main__":
     SRC_PATH = os.environ['SRC_PATH']
     MODEL_PATH = os.environ['MODEL_PATH']
     DETECTOR_IMGSZ = int(os.environ['DETECTOR_IMGSZ'])
+    DETECTOR_CONF = float(os.environ.get('DETECTOR_CONF', '0.25'))
     DETECTOR_LATENCY = float(os.environ['DETECTOR_LATENCY'])
     USE_GT = os.environ['USE_GT'] == '1'
     REID_WEIGHTS = os.environ['REID_WEIGHTS']
@@ -126,7 +127,7 @@ if __name__ == "__main__":
             detector = GroundTruthDetector(source.gt)
             tracker = GroundTruthTracker(patience=PATIENCE)
         else:
-            detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ), DETECTOR_LATENCY)
+            detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ, conf=DETECTOR_CONF), DETECTOR_LATENCY)
             tracker = Tracker(patience=PATIENCE)
 
         # Start the camera HTTP server
