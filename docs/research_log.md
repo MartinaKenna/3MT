@@ -49,8 +49,8 @@ demo publishes 60 observations. These counts come from annotations, not recognit
 **Decision and rationale:** Keep domain objects, camera coordination and ML adapters
 separate so coordination can be tested independently. Keep the early scope small.
 
-**Reproduction:** `python demo.py`, `python coordination_demo.py`,
-`python matching_demo.py`. Sources: `annotations.py`, `agents.py`, `workspace.py`.
+**Reproduction:** `python demo.py` (removed in a later cleanup pass), `python demos/coordination_demo.py`,
+`python demos/matching_demo.py`. Sources: `annotations.py`, `agents.py`, `workspace.py`.
 
 ## E02 — Pretrained detection and failure analysis
 

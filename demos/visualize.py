@@ -95,7 +95,7 @@ def create_visualization(annotations: Path, images: Path, output: Path,
 
 
 def main() -> None:
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--annotations", type=Path, default=root / "data" / "00000000.json")
     parser.add_argument("--images", type=Path, default=root / "data" / "images")

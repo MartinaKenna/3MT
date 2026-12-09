@@ -12,7 +12,7 @@ from agents.models import CoordinationConfig
 from agents.coordination import resolve_view
 from agents.matcher import MatcherAgent, MockPairScorer
 from agents.observer import ObserverAgent
-from pipeline_demo import run_pipeline
+from demos.pipeline_demo import run_pipeline
 from agents.models import LocalTrack, MatchRequest, MatchResult, TrackBelief, TrackSample, canonical_pair
 from tracking.track_utils import load_scenario
 from agents.workspace import TupleCentre

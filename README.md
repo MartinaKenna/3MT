@@ -132,7 +132,7 @@ own provisional identity views. The Observer saves their artifacts to local JSON
 Run from this Desktop project directory with Python 3.10+ (standard library only):
 
 ```powershell
-python pipeline_demo.py
+python demos/pipeline_demo.py
 ```
 
 This opens an offline browser replay. Use **Next**, **Play** or **Final result**,
@@ -149,9 +149,9 @@ The separate real pipeline below uses actual predictions and learned gait embedd
 Try an intentional conflict, or edit the small JSON example:
 
 ```powershell
-python pipeline_demo.py --scenario examples/conflicting_matches.json
-python pipeline_demo.py --scenario examples/coordination.json --matcher-acceptance 0.99
-python pipeline_demo.py --no-open
+python demos/pipeline_demo.py --scenario examples/conflicting_matches.json
+python demos/pipeline_demo.py --scenario examples/coordination.json --matcher-acceptance 0.99
+python demos/pipeline_demo.py --no-open
 Start-Process .\results\pipeline\index.html
 ```
 
@@ -218,8 +218,8 @@ Open a terminal in this project directory:
 
 ```powershell
 python demo.py
-python visualize.py
-python visualize.py --person 122
+python demos/visualize.py
+python demos/visualize.py --person 122
 python -m unittest discover -s tests -v
 ```
 
@@ -244,7 +244,7 @@ Crowded scenes can have overlapping labels.
 ```powershell
 python demo.py --cameras 2 3
 python demo.py --annotations "C:\path\annotations_positions\00000005.json"
-python visualize.py --cameras 1 2 --no-open
+python demos/visualize.py --cameras 1 2 --no-open
 ```
 
 The annotation sample includes all seven views, but only the first-frame images
@@ -279,7 +279,7 @@ Flow: JSON -> observations -> per-camera visibility -> reference-ID intersection
 models.py                  Observation dataclass and geometric intersection
 annotations.py             JSON parsing, validation and visibility filtering
 demo.py                    Console summary and command-line configuration
-visualize.py               Responsive SVG generation and browser opening
+demos/visualize.py               Responsive SVG generation and browser opening
 data/00000000.json         Original annotation sample
 data/images/C1/, C2/       Original images for the same instant
 data/SOURCE.md             Provenance and source information
@@ -331,7 +331,7 @@ alone are sufficient for gait recognition: sequence availability, quality and
 length must be checked before implementing that component.
 
 The original synthetic matching demo exercises mocked embeddings and local identity
-beliefs. The complete `pipeline_demo.py` now routes ambiguous tracks to a mocked
+beliefs. The complete `demos/pipeline_demo.py` now routes ambiguous tracks to a mocked
 Matcher and persists camera identity views. Success on this small dataset would not by itself establish
 robustness on larger camera networks or different environments.
 
@@ -354,12 +354,12 @@ Dataset documentation: https://www.epfl.ch/labs/cvlab/data/data-wildtrack/
 ## Third small step: publish observations through Camera Agents
 
 ```powershell
-python coordination_demo.py
+python demos/coordination_demo.py
 ```
 
 Expected result: CameraAgent 1 publishes 33 observations, CameraAgent 2 publishes
 27, and the shared TupleCentre contains 60. The demo prints one example per camera.
-The original `demo.py` and `visualize.py` still inspect ground-truth annotations.
+The original `demo.py` and `demos/visualize.py` still inspect ground-truth annotations.
 
 ### What the agents actually receive
 
@@ -374,7 +374,7 @@ itself. A detector will later obtain boxes from pixels instead of annotations.
 - `LocalObservation`: the same information with an ID assigned by the agent.
 - `CameraAgent` in `agents.py`: receives its own camera's inputs and publishes.
 - `TupleCentre` in `workspace.py`: stores observations and provides snapshots.
-- `coordination_demo.py`: adapts the dataset outside the agents and keeps an
+- `demos/coordination_demo.py`: adapts the dataset outside the agents and keeps an
   independent reference-label map for evaluation.
 
 A local observation ID identifies an observation within one camera and one frame.
@@ -397,8 +397,8 @@ reactive tuple-centre language. Matcher and Observer agents remain future steps.
 ## Fourth small step: a camera proposes an identity belief
 
 ```powershell
-python matching_demo.py
-python matching_demo.py --threshold 0.99
+python demos/matching_demo.py
+python demos/matching_demo.py --threshold 0.99
 ```
 
 This separate experiment uses **three entirely synthetic observations** and

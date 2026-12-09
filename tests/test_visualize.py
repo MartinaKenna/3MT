@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from visualize import COMMON_COLOR, SINGLE_COLOR, NS, create_visualization
+from demos.visualize import COMMON_COLOR, SINGLE_COLOR, NS, create_visualization
 
 ROOT = Path(__file__).resolve().parents[1]
 

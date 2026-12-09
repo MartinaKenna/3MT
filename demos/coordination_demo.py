@@ -33,7 +33,7 @@ def run_demo(path: Path, cameras: tuple[int, int] = (1, 2)) -> tuple[TupleCentre
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--annotations", type=Path, default=Path(__file__).parent / "data/00000000.json")
+    parser.add_argument("--annotations", type=Path, default=Path(__file__).parent.parent / "data/00000000.json")
     parser.add_argument("--cameras", type=int, nargs=2, choices=range(1, 8), default=[1, 2])
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")

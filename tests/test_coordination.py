@@ -3,7 +3,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from agents.camera_agent import CameraAgent
-from coordination_demo import run_demo
+from demos.coordination_demo import run_demo
 from agents.models import CameraInput
 from agents.workspace import TupleCentre
 

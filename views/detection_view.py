@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from detection.detector import Detection
 from detection.evaluation import Evaluation, clip_box
 from agents.models import Observation
-from visualize import NS, element, label, png_data
+from demos.visualize import NS, element, label, png_data
 
 
 STYLE = '''
