@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "simulated": true,
+  "tracks": [
+    {
+      "camera_id": 1,
+      "local_track_id": 1,
+      "start_time": 0.0,
+      "end_time": 2.0,
+      "embedding": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-000",
+          "timestamp": 0.0,
+          "bbox": [
+            100,
+            190,
+            140,
+            285
+          ]
+        },
+        {
+          "frame_id": "sim-001",
+          "timestamp": 1.0,
+          "bbox": [
+            112,
+            182,
+            152,
+            277
+          ]
+        },
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2.0,
+          "bbox": [
+            124,
+            174,
+            164,
+            269
+          ]
+        }
+      ],
+      "evidence_ref": null
+    },
+    {
+      "camera_id": 1,
+      "local_track_id": 2,
+      "start_time": 0.0,
+      "end_time": 2.0,
+      "embedding": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-000",
+          "timestamp": 0.0,
+          "bbox": [
+            285,
+            150,
+            325,
+            245
+          ]
+        },
+        {
+          "frame_id": "sim-001",
+          "timestamp": 1.0,
+          "bbox": [
+            297,
+            142,
+            337,
+            237
+          ]
+        },
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2.0,
+          "bbox": [
+            309,
+            134,
+            349,
+            229
+          ]
+        }
+      ],
+      "evidence_ref": null
+    },
+    {
+      "camera_id": 1,
+      "local_track_id": 3,
+      "start_time": 0.0,
+      "end_time": 2.0,
+      "embedding": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-000",
+          "timestamp": 0.0,
+          "bbox": [
+            465,
+            180,
+            505,
+            275
+          ]
+        },
+        {
+          "frame_id": "sim-001",
+          "timestamp": 1.0,
+          "bbox": [
+            477,
+            172,
+            517,
+            267
+          ]
+        },
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2.0,
+          "bbox": [
+            489,
+            164,
+            529,
+            259
+          ]
+        }
+      ],
+      "evidence_ref": null
+    },
+    {
+      "camera_id": 2,
+      "local_track_id": 101,
+      "start_time": 0.0,
+      "end_time": 2.0,
+      "embedding": [
+        0.99,
+        0.04,
+        0.0
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-000",
+          "timestamp": 0.0,
+          "bbox": [
+            170,
+            160,
+            210,
+            255
+          ]
+        },
+        {
+          "frame_id": "sim-001",
+          "timestamp": 1.0,
+          "bbox": [
+            182,
+            152,
+            222,
+            247
+          ]
+        },
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2.0,
+          "bbox": [
+            194,
+            144,
+            234,
+            239
+          ]
+        }
+      ],
+      "evidence_ref": null
+    },
+    {
+      "camera_id": 2,
+      "local_track_id": 102,
+      "start_time": 0.0,
+      "end_time": 2.0,
+      "embedding": [
+        0.0,
+        0.8,
+        0.6
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-000",
+          "timestamp": 0.0,
+          "bbox": [
+            370,
+            195,
+            410,
+            290
+          ]
+        },
+        {
+          "frame_id": "sim-001",
+          "timestamp": 1.0,
+          "bbox": [
+            382,
+            187,
+            422,
+            282
+          ]
+        },
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2.0,
+          "bbox": [
+            394,
+            179,
+            434,
+            274
+          ]
+        }
+      ],
+      "evidence_ref": null
+    },
+    {
+      "camera_id": 2,
+      "local_track_id": 103,
+      "start_time": 0.0,
+      "end_time": 2.0,
+      "embedding": [
+        0.6,
+        0.0,
+        0.8
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-000",
+          "timestamp": 0.0,
+          "bbox": [
+            510,
+            135,
+            550,
+            230
+          ]
+        },
+        {
+          "frame_id": "sim-001",
+          "timestamp": 1.0,
+          "bbox": [
+            522,
+            127,
+            562,
+            222
+          ]
+        },
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2.0,
+          "bbox": [
+            534,
+            119,
+            574,
+            214
+          ]
+        }
+      ],
+      "evidence_ref": null
+    }
+  ],
+  "mock_scores": [
+    {
+      "pair": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          102
+        ]
+      ],
+      "score": 0.96
+    },
+    {
+      "pair": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          103
+        ]
+      ],
+      "score": 0.2
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+# Francesco threemt pipeline (github/main side)
 output/
 /models/
 /data/
@@ -7,3 +8,32 @@ runs/
 weights/
 .zed/
 compose.cameras.yaml
+
+# This project's own side (master)
+*.pyc
+.venv-gpu/
+results/
+.yolo/
+sam_b.pt
+.claude/settings.local.json
+nul
+data/analysis_sample/
+data/crowd_pilot/
+data/witness_validation/
+data/analysis_sample_large/
+data/tracking_sequence/
+data/tracking_sequence_next/
+data/tracking_sequence_third/
+data/video_probe/
+data/dense_sequence/
+data/video_sparse_sequence/
+
+# Separate git worktree nested inside this one (local-francesco-integration branch);
+# never belongs in master's own tree.
+francesco-integration/
+
+# Large raw/processed dataset caches, not source -- same pattern as the data/ entries above.
+data/epfl_raw/
+data/wildtrack10/
+data/wildtrack_full_c1c2/
+data/wildtrack_tracktacular_dev/

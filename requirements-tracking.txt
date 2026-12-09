@@ -1,0 +1,2 @@
+# Optional addition to the existing detection environment for BoT-SORT.
+lap==0.5.12

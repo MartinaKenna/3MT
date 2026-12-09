@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "simulated": true,
+  "tracks": [
+    {
+      "camera_id": 1,
+      "local_track_id": 1,
+      "start_time": 0,
+      "end_time": 2,
+      "embedding": [
+        1,
+        0
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2,
+          "bbox": [
+            250,
+            160,
+            300,
+            280
+          ]
+        }
+      ],
+      "evidence_ref": null
+    },
+    {
+      "camera_id": 1,
+      "local_track_id": 2,
+      "start_time": 0,
+      "end_time": 2,
+      "embedding": [
+        1,
+        0
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2,
+          "bbox": [
+            285,
+            165,
+            335,
+            285
+          ]
+        }
+      ],
+      "evidence_ref": null
+    },
+    {
+      "camera_id": 2,
+      "local_track_id": 101,
+      "start_time": 0,
+      "end_time": 2,
+      "embedding": [
+        1,
+        0
+      ],
+      "samples": [
+        {
+          "frame_id": "sim-002",
+          "timestamp": 2,
+          "bbox": [
+            380,
+            155,
+            430,
+            275
+          ]
+        }
+      ],
+      "evidence_ref": null
+    }
+  ],
+  "mock_scores": [
+    {
+      "pair": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          101
+        ]
+      ],
+      "score": 0.95
+    },
+    {
+      "pair": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          101
+        ]
+      ],
+      "score": 0.95
+    }
+  ]
+}
