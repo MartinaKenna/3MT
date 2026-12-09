@@ -18,7 +18,7 @@ from agents.observer import ObserverAgent, atomic_json
 from agents.models import LocalTrack, TrackSample
 from agents.workspace import TupleCentre
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def synthetic_tracks() -> tuple[LocalTrack, ...]:
@@ -98,7 +98,7 @@ def run_pipeline(output: Path, config: CoordinationConfig | None = None,
     metadata = dict(schema_version=1, simulated=True, configuration=asdict(config),
                     python=platform.python_version(), platform=platform.platform(),
                     sources_sha256={name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in
-                        ('pipeline_demo.py', 'agents/models.py', 'agents/coordination.py', 'agents/workspace.py',
+                        ('demos/pipeline_demo.py', 'agents/models.py', 'agents/coordination.py', 'agents/workspace.py',
                          'agents/matcher.py', 'agents/observer.py', 'agents/camera_agent.py')},
                     mock_scores=[dict(pair=pair, score=score) for pair, score in sorted(scorer.scores.items())],
                     mock_default=mock_default, tracks=len(tracks), cameras=len(cameras), camera_ids=camera_ids,

@@ -2,7 +2,7 @@ import unittest
 
 from agents.camera_agent import CameraAgent
 from agents.models import MatchingConfig
-from matching_demo import run_demo
+from demos.matching_demo import run_demo
 from agents.models import CameraInput
 from agents.models import cosine_similarity
 from agents.workspace import TupleCentre
