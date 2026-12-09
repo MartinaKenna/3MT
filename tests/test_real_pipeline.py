@@ -186,6 +186,47 @@ class RealAdapterTests(unittest.TestCase):
         self.assertIsNone(completed[0].embedding)
         self.assertEqual(completed[0].samples[-1].bbox, (104,100,154,250))
 
+    def test_bytetrack_keeps_id_through_movement_and_one_missing_frame(self):
+        from tracking.local_tracking import ByteTrackAdapter
+        adapter = ByteTrackAdapter(1)
+        first = adapter.update('0', 0, [Detection(10, (100,100,150,250), .95)])[0]
+        second = adapter.update('1', .5, [Detection(20, (102,100,152,250), .95)])[0]
+        self.assertEqual(first.local_track_id, second.local_track_id)
+        self.assertEqual(adapter.update('2', 1, []), ())
+        third = adapter.update('3', 1.5, [Detection(30, (104,100,154,250), .95)])[0]
+        self.assertEqual(third.local_track_id, first.local_track_id)
+        self.assertEqual(len(adapter.completed_tracks()[0].samples), 3)
+
+    def test_bytetrack_rejects_appearance_configuration(self):
+        from tracking.local_tracking import ByteTrackAdapter, TrackingConfig
+        with self.assertRaises(ValueError):
+            ByteTrackAdapter(1, use_appearance=True)
+        with self.assertRaises(ValueError):
+            ByteTrackAdapter(1, TrackingConfig(minimum_appearance_similarity=.6))
+        with self.assertRaises(ValueError):
+            ByteTrackAdapter(1).update('0', 0, [Detection(1, (0,0,20,50), .95)],
+                                       features=__import__('numpy').zeros((1, 2)))
+
+    def test_build_adapter_dispatches_by_backend_name(self):
+        from tracking.local_tracking import build_adapter, BoTSortAdapter, ByteTrackAdapter
+        self.assertIsInstance(build_adapter('botsort', 1), BoTSortAdapter)
+        self.assertIsInstance(build_adapter('bytetrack', 1), ByteTrackAdapter)
+        with self.assertRaises(ValueError):
+            build_adapter('nonsense', 1)
+
+    def test_botsort_threads_appearance_and_proximity_thresholds_to_backend(self):
+        from tracking.local_tracking import BoTSortAdapter, TrackingConfig
+        adapter = BoTSortAdapter(1, TrackingConfig(appearance_threshold=.6, proximity_threshold=.3))
+        self.assertEqual(adapter.backend.appearance_thresh, .6)
+        self.assertEqual(adapter.backend.proximity_thresh, .3)
+        default = BoTSortAdapter(2)
+        self.assertEqual(default.backend.appearance_thresh, .8)
+        self.assertEqual(default.backend.proximity_thresh, .5)
+        with self.assertRaises(ValueError):
+            TrackingConfig(appearance_threshold=1.5)
+        with self.assertRaises(ValueError):
+            TrackingConfig(proximity_threshold=-.1)
+
     def test_invalid_tracker_input_does_not_advance_backend(self):
         from tracking.local_tracking import BoTSortAdapter, TrackingConfig
         adapter = BoTSortAdapter(1)

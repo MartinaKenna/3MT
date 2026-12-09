@@ -46,6 +46,10 @@ class DetectionEvaluationTests(unittest.TestCase):
             DetectorConfig(confidence=1.1)
         with self.assertRaises(ValueError):
             DetectorConfig(image_size=0)
+        with self.assertRaises(ValueError):
+            DetectorConfig(augment=1)
+        self.assertFalse(DetectorConfig().augment)
+        self.assertTrue(DetectorConfig(augment=True).augment)
 
     def test_self_contained_report_with_independent_layers(self):
         image = Path(__file__).resolve().parents[1] / 'data/images/C1/00000000.png'

@@ -1,6 +1,86 @@
 # Development status
 
-Latest: **D16, 2026-09-25**. See [research log](research_log.md).
+## Current state (D94, 2026-12-02) -- read this section first
+
+Everything below this section (D02-D16, the WILDTRACK offline prototype) is
+**historical**. The project's current, actively-developed work is a separate,
+later research arc on the **MTMMC** dataset (CVPR 2024, Woo et al.: a 16-camera
+factory+campus benchmark, in collaboration with a collaborator's own intra-camera
+detector/tracker codebase), covered by `research_log.md` entries **D49 through
+D94** and summarized in two companion documents:
+
+- [`project_summary_inter_camera_matching.md`](project_summary_inter_camera_matching.md)
+  -- this project's own responsibility (cross-camera identity matching: the
+  `CameraAgent`/`MatcherAgent`/`ObserverAgent`/`TupleCentre` architecture,
+  unchanged from the WILDTRACK prototype below, now fed real tracks instead of
+  simulated ones).
+- [`project_summary_intra_camera_tracking.md`](project_summary_intra_camera_tracking.md)
+  -- the per-camera detection/tracking arc upstream of matching (D61-D86).
+
+**Architecture (unchanged since the WILDTRACK prototype):** the same
+Camera/Matcher/Observer/TupleCentre agent design described below now processes
+real YOLO detections and real BoT-SORT per-camera tracks on MTMMC scene `s01`
+(all 16 cameras), not WILDTRACK toy clips or ground-truth-oracle tracks.
+
+**Best full-pipeline result so far (D88):** real detection (D72's full-budget
+fine-tuned YOLO checkpoint) + real BoT-SORT tracking + the real clustering
+Matcher, at this project's own best-known intra-camera evaluation rate (~4.6
+FPS, D79/D80), scored with official `py-motmetrics` IDF1/MOTA against the
+paper's own RGB-only multi-camera baseline (~41.6% IDF1 / ~80.9% MOTA):
+
+| | IDF1 | MOTA |
+|---|---|---|
+| D54: first real measurement (generic detector, 1 FPS) | 18.3% | 14.5% |
+| D85: full-budget detector, 1 FPS | 30.65% | 50.47% |
+| **D88: full-budget detector, ~4.6 FPS (current best)** | **32.27%** | **84.25%** |
+| Paper's own RGB-only baseline | ~41.6% | ~80.9% |
+
+MOTA now **exceeds** the paper's own baseline; IDF1 still trails it by
+~9 points. The gap is diagnosed (D88) as a cross-camera Matcher/Re-ID limit,
+not a frame-rate or detector limit -- both of those are close to their own
+ceiling (D81, D86).
+
+**Matcher-improvement attempts, three independent negative results (D90-D93):**
+threshold/assignment-mode retuning, unsupervised per-camera appearance-bias
+correction, and swapping in a larger zero-shot Re-ID backbone (SOLIDER,
+MSMT17-pretrained, never fine-tuned on MTMMC) each failed to beat the existing
+Matcher configuration's smoke-test peak (`clustering` @ 0.80, 54.76% IDF1).
+**D92 found why the current peak is hard to beat cleanly:** the OSNet encoder
+behind it (D53) was fine-tuned with real identity labels on 61 of scene `s01`'s
+107 people, and every full-pipeline IDF1 number since (including D85/D88 above)
+scores the whole scene, not just D53's own disjoint held-out identities -- an
+unquantified but real identity-leakage risk. D93 shows this is specifically an
+identity-supervision effect, not a backbone-capacity effect: SOLIDER is bigger
+and more modern, and still underperforms the leaky OSNet. A genuinely clean fix
+(a scene-disjoint fine-tune) needs multi-scene MTMMC data this project does not
+yet have.
+
+**Quantization (D87/D89/D94):** INT8 post-training quantization (TensorRT
+export) of the full-budget detector shows no measurable single-image accuracy
+cost (F1 94.83% INT8 vs. 94.81% FP32). Per the user's own decision, this is kept
+as the project's quantization answer; a planned true-QAT fine-tune was
+deliberately not completed (D89). A full-pipeline re-test with the quantized
+detector (D94) has not yet produced a result: three launch attempts were each
+killed (SIGKILL) at different, increasingly early points by what the evidence
+points to as shared-compute-node resource contention on the cluster, not a bug
+in this project's own code -- still open as of this writing.
+
+**What remains genuinely open:** the ~9-point IDF1 gap to the paper's baseline
+(Matcher/Re-ID-side, per D92/D93 likely needs leakage-free, scene-disjoint
+training data this project does not yet have); the INT8 full-pipeline
+confirmation (D94, blocked by cluster infrastructure, not a project finding);
+and, longer-term, the scene-disjoint Re-ID fine-tune itself once multi-scene
+MTMMC data is available.
+
+See [`research_log.md`](research_log.md) for the full, dated, entry-by-entry
+record (D49-D94) with exact settings, measurements and reproduction commands
+for every claim above.
+
+---
+
+## Historical: WILDTRACK offline prototype
+
+Latest in this historical arc: **D16, 2026-09-25**. See [research log](research_log.md).
 
 The project now routes seven synchronized WILDTRACK camera streams through
 seven CameraAgents, one MatcherAgent, the shared in-memory TupleCentre and one

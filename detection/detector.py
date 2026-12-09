@@ -19,12 +19,15 @@ class DetectorConfig:
     confidence: float = 0.25
     image_size: int = 1280
     device: str = 'cpu'
+    augment: bool = False
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.confidence) or not 0 <= self.confidence <= 1:
             raise ValueError('Confidence must be finite and between 0 and 1')
         if self.image_size <= 0 or self.image_size % 32:
             raise ValueError('Image size must be a positive multiple of 32')
+        if type(self.augment) is not bool:
+            raise ValueError('Augment must be boolean')
 
 
 class PersonDetector:
@@ -55,7 +58,8 @@ class PersonDetector:
             raise FileNotFoundError(image)
         result = self.model.predict(source=str(image), classes=[self.person_class],
                                     conf=self.config.confidence, imgsz=self.config.image_size,
-                                    device=self.config.device, save=False, verbose=False)[0]
+                                    device=self.config.device, augment=self.config.augment,
+                                    save=False, verbose=False)[0]
         boxes = result.boxes.xyxy.cpu().tolist()
         scores = result.boxes.conf.cpu().tolist()
         # Confidence ordering also defines deterministic evaluation order and display IDs.

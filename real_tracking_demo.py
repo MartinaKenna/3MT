@@ -142,6 +142,12 @@ def main():
                          help='With --appearance-identity: "percam" (default) applies the existing per-camera bias '
                               'correction; "raw" disables it (empty bias dict), for a controlled association-time '
                               'comparison (see docs/mot_research_program.md C15 Gate 5).')
+    parser.add_argument('--appearance-checkpoint', type=Path,
+                         help='Override the OSNet checkpoint used by --person-reid/--appearance-identity '
+                              '(default: weights/osnet-msmt17.pt, the pinned pretrained checkpoint). Pass a '
+                              'fine-tuned checkpoint (e.g. weights/osnet-wildtrack-finetuned-v2.pt, see '
+                              'docs/research_log.md D37/D42) to test it in the live pipeline; its SHA-256 is not '
+                              'pinned, so the known-checkpoint verification is skipped for a custom path.')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
     settings = json.loads(args.config.read_text())
@@ -172,16 +178,22 @@ def main():
                'prepare_gait_model.py','tracking/track_segments.py','reid/appearance.py','third_party/osnet.py',
                'reid/appearance_tracking.py')},
         note='Development integration, no detector optimization and no validated gait-recognition claim.'))
+    appearance_checkpoint = args.appearance_checkpoint or ROOT/'weights/osnet-msmt17.pt'
+    appearance_checkpoint_hash = hashlib.sha256(appearance_checkpoint.read_bytes()).hexdigest()
+    if args.appearance_checkpoint is None and appearance_checkpoint_hash != CHECKPOINT_SHA256:
+        parser.error('Default checkpoint weights/osnet-msmt17.pt does not match its pinned SHA-256')
     appearance_encoder = None
     if args.person_reid:
-        appearance_encoder = PersonAppearance(ROOT/'weights/osnet-msmt17.pt', detector_config.device)
+        appearance_encoder = PersonAppearance(appearance_checkpoint, detector_config.device,
+                                              verify=args.appearance_checkpoint is None)
     tracks, rows, metadata = detect_and_track(args.data, output, detector_config, tracker_config, appearance_encoder)
     if appearance_encoder:
-        metadata['person_reid_checkpoint_sha256'] = CHECKPOINT_SHA256
+        metadata['person_reid_checkpoint_sha256'] = appearance_checkpoint_hash
     matcher_appearance_encoder = appearance_encoder
     if args.appearance_identity and matcher_appearance_encoder is None:
-        matcher_appearance_encoder = PersonAppearance(ROOT/'weights/osnet-msmt17.pt', detector_config.device)
-        metadata['appearance_identity_checkpoint_sha256'] = CHECKPOINT_SHA256
+        matcher_appearance_encoder = PersonAppearance(appearance_checkpoint, detector_config.device,
+                                                      verify=args.appearance_checkpoint is None)
+        metadata['appearance_identity_checkpoint_sha256'] = appearance_checkpoint_hash
     if args.segment_config:
         segment_config = SegmentConfig(**segment_settings)
         atomic_json(output/'unsegmented_tracks.json', [asdict(t) for t in tracks])

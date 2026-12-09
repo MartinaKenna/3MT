@@ -82,6 +82,82 @@ class TrackPipelineTests(unittest.TestCase):
         camera.compare_tracks()
         self.assertEqual(len(ws.inspect_requests()), 2)
 
+    def test_hungarian_assignment_keeps_only_the_higher_scoring_competitor(self):
+        # Same ambiguous-competition setup as test_high_similarity_competition_requires_
+        # review, but B1/B2 are made non-overlapping in time so resolve_view's same-
+        # camera-simultaneous-tracks safety net (which would otherwise also catch a
+        # double accept here) cannot mask the difference between the two Matcher modes.
+        a, b1 = track(), track(2, 1)
+        b2 = track(2, 2, (.999, .001), start=3., end=5.)
+        scores = {canonical_pair(a.key, b1.key): .85, canonical_pair(a.key, b2.key): .82}
+
+        ws = TupleCentre()
+        for item in (a, b1, b2):
+            ws.publish_track(item)
+        camera = CameraAgent(1, ws)
+        camera.compare_tracks()
+        self.assertEqual(len(ws.inspect_requests()), 2)
+        MatcherAgent(ws, MockPairScorer(scores)).poll()
+        camera.consume_matcher_results()
+        self.assertEqual({b.state for b in ws.inspect_track_beliefs()}, {'accepted'})
+
+        ws = TupleCentre()
+        for item in (a, b1, b2):
+            ws.publish_track(item)
+        camera = CameraAgent(1, ws)
+        camera.compare_tracks()
+        results = {r.pair: r for r in MatcherAgent(ws, MockPairScorer(scores), assignment='hungarian').poll()}
+        self.assertEqual(results[canonical_pair(a.key, b1.key)].score, .85)
+        lost = results[canonical_pair(a.key, b2.key)]
+        self.assertIsNone(lost.score)
+        self.assertIn('one-to-one', lost.reason)
+        camera.consume_matcher_results()
+        beliefs = {b.pair: b.state for b in ws.inspect_track_beliefs()}
+        self.assertEqual(beliefs[canonical_pair(a.key, b1.key)], 'accepted')
+        self.assertEqual(beliefs[canonical_pair(a.key, b2.key)], 'unresolved')
+
+    def test_clustering_assignment_unifies_three_cameras_and_abstains_the_loser(self):
+        # a (camera 1) genuinely matches both b (camera 2, strong) and c (camera 3, only
+        # reachable through b's evidence, not compared to a directly -- b and c sit later
+        # in time than a, close enough to each other but far enough from a that a-c falls
+        # outside max_time_gap and no request for it is ever created). A distractor d
+        # (camera 2) also competes weakly for a. Clustering should unify {a, b, c} via
+        # b as the bridge and abstain on the weaker a-d competitor, same convention as
+        # Hungarian (score=None), not a fabricated rejection. c's embedding is kept off
+        # b's exactly so b-c clears review_threshold but not local_acceptance, forcing it
+        # to the Matcher instead of being locally auto-accepted before clustering runs.
+        a = track(1, 1, (1, 0), start=0., end=2.)
+        b = track(2, 1, (1, 0), start=3., end=5.)
+        c = track(3, 1, (.8, .6), start=6., end=8.)
+        d = track(2, 2, (.998, .002), start=0., end=2.)
+        scores = {
+            canonical_pair(a.key, b.key): .85,
+            canonical_pair(a.key, d.key): .70,
+            canonical_pair(b.key, c.key): .80,
+        }
+        ws = TupleCentre()
+        for item in (a, b, c, d):
+            ws.publish_track(item)
+        agents = {camera: CameraAgent(camera, ws) for camera in (1, 2, 3)}
+        for camera in agents.values():
+            camera.compare_tracks()
+        self.assertEqual(canonical_pair(a.key, c.key) in {r.pair for r in ws.inspect_requests()}, False)
+
+        matcher = MatcherAgent(ws, MockPairScorer(scores), assignment='clustering', cluster_threshold=.75)
+        results = {r.pair: r for r in matcher.poll()}
+        self.assertEqual(results[canonical_pair(a.key, b.key)].score, .85)
+        self.assertEqual(results[canonical_pair(b.key, c.key)].score, .80)
+        lost = results[canonical_pair(a.key, d.key)]
+        self.assertIsNone(lost.score)
+        self.assertIn('cluster', lost.reason.lower())
+
+        for camera in agents.values():
+            camera.consume_matcher_results()
+        for camera in agents.values():
+            camera.refresh_identity_view()
+        group = next(g for g in ws.inspect_identity_views()[0].groups if a.key in g.members)
+        self.assertEqual(set(group.members), {a.key, b.key, c.key})
+
     def test_time_and_embedding_compatibility(self):
         ws = TupleCentre()
         camera = CameraAgent(1, ws)

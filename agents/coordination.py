@@ -53,12 +53,26 @@ def compare_tracks(camera_id: int, workspace: TupleCentre, config: CoordinationC
         belief = TrackBelief(camera_id, pair, 0.0, 'unresolved', source='bev_scorer')
         workspace.publish_track_belief(belief)
         created.append(belief)
+    # Index scores by endpoint so the alternatives lookup below is O(pairs sharing an
+    # endpoint) instead of O(all scored pairs) -- the latter made this step quadratic
+    # in the number of scored pairs for cameras with many candidates.
+    by_endpoint: dict = {}
+    for p, s in scores.items():
+        by_endpoint.setdefault(p[0], []).append((p, s))
+        by_endpoint.setdefault(p[1], []).append((p, s))
     for pair, score in sorted(scores.items()):
         if (camera_id, pair) in known or score < config.review_threshold:
             continue
         # Compare alternatives sharing an endpoint, within the same two cameras.
-        alternatives = [s for p, s in scores.items() if p != pair and
-                        {p[0][0], p[1][0]} == {pair[0][0], pair[1][0]} and set(p) & set(pair)]
+        camera_pair = {pair[0][0], pair[1][0]}
+        seen_pairs = set()
+        alternatives = []
+        for p, s in by_endpoint[pair[0]] + by_endpoint[pair[1]]:
+            if p == pair or p in seen_pairs:
+                continue
+            seen_pairs.add(p)
+            if {p[0][0], p[1][0]} == camera_pair and (set(p) & set(pair)):
+                alternatives.append(s)
         clear = not alternatives or score - max(alternatives) > config.ambiguity_margin
         state = 'accepted' if score >= config.local_acceptance and clear else 'pending'
         belief = TrackBelief(camera_id, pair, score, state)
