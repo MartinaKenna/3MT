@@ -24,13 +24,10 @@ def parse_args():
 
 
 if __name__ == "__main__":
-    # Configure logger
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
     log.setLevel(logging.INFO)
 
     args = parse_args()
-
-    # --- Export to TensorRT
 
     backend = BoxmotReID(weights=args.weights, device="cuda:0", half=False).get_backend()
     model = backend.model.cpu().eval()

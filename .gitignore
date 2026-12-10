@@ -37,3 +37,11 @@ data/epfl_raw/
 data/wildtrack10/
 data/wildtrack_full_c1c2/
 data/wildtrack_tracktacular_dev/
+
+# Kept locally (research notes, instructions, local config) but not part of the
+# submitted codebase: only README.md stays tracked among markdown files.
+*.md
+!README.md
+.claude/
+.env
+.env.*

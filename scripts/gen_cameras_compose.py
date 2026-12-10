@@ -36,19 +36,13 @@ if __name__ == "__main__":
 
     cameras = []
     for i, camera_dir in enumerate(camera_dirs):
-
-        # Extract camera ID
         camera_id = camera_dir.name
         if not re.fullmatch(r"[A-Za-z0-9_-]+", camera_id):
             sys.exit(f"Camera IDs can only use letters, digits, - and _. Invalid camera id: {camera_id}.")
 
-        # Only the first camera builds the image
-        if i == 0:
-            build = BUILD_TEMPLATE.read_text()
-        else:
-            build = ""
+        # Only the first camera builds the image, the rest reuse it
+        build = BUILD_TEMPLATE.read_text() if i == 0 else ""
 
-        # Fill in service template with camera details
         cameras.append(
             Template(SERVICE_TEMPLATE.read_text()).substitute(
                 camera_id=camera_id,

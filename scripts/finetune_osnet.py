@@ -27,9 +27,9 @@ from torch.utils.data import DataLoader, Dataset, Sampler
 from ultralytics.utils.export.engine import onnx2engine, torch2onnx
 from ultralytics.utils.torch_utils import qat_state, restore_qat
 
-from threemt.camera.reid import OSNetReID
+from arch2.camera.reid import OSNetReID
 from fit_calibration import num_calib_frames
-from threemt.camera.source import FrameSource
+from arch2.camera.source import FrameSource
 
 log = logging.getLogger(__name__)
 

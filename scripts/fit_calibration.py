@@ -17,18 +17,18 @@ from scipy.optimize import linear_sum_assignment
 from sklearn.linear_model import LogisticRegression
 from tqdm import tqdm
 
-from threemt.camera.camera import track_frame
-from threemt.camera.detector import GroundTruthDetector, YOLODetector
-from threemt.camera.frames import ImageFrameStore
-from threemt.camera.reid import OSNetReID
-from threemt.camera.server import sample_detections
-from threemt.camera.source import FrameSource
-from threemt.camera.tracker import BotSortTracker, GroundTruthTracker
-from threemt.camera.tracklet_builder import Tracklet
-from threemt.matcher.scorer import Scorer, embedding_similarity
-from threemt.matcher.solider import SoliderReID
-from threemt.tuple_center.calibration import Calibration
-from threemt.tuple_center.candidates import CandidateIndex
+from arch2.camera.camera import track_frame
+from arch2.camera.detector import GroundTruthDetector, YOLODetector
+from arch2.camera.frames import ImageFrameStore
+from arch2.camera.reid import OSNetReID
+from arch2.camera.server import sample_detections
+from arch2.camera.source import FrameSource
+from arch2.camera.tracker import BotSortTracker, GroundTruthTracker
+from arch2.camera.tracklet_builder import Tracklet
+from arch2.matcher.scorer import Scorer, embedding_similarity
+from arch2.matcher.solider import SoliderReID
+from arch2.tuple_center.calibration import Calibration
+from arch2.tuple_center.candidates import CandidateIndex
 
 log = logging.getLogger(__name__)
 

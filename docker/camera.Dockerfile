@@ -39,4 +39,4 @@ ENV HOME=/tmp \
     YOLO_CONFIG_DIR=/tmp/ultralytics
 
 
-CMD ["python", "-m", "threemt.camera.camera"]
+CMD ["python", "-m", "arch2.camera.camera"]

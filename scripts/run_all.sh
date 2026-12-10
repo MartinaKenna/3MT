@@ -57,7 +57,6 @@ docker compose --ansi always logs -f 2>&1 | tee output/run.log &
 # Give up if a container exits or the timeout passes
 EXIT_CODE=0
 START=$SECONDS
-# Check for completion signal
 until curl -sf http://127.0.0.1:8000/status | grep -q '"complete":true'; do
     # Check for crashes
     if [ -n "$(docker compose ps --status exited -q)" ]; then
