@@ -5,7 +5,7 @@ This repository combines two independent architectures, kept side by side for co
 | | Architecture 1 | Architecture 2 |
 |---|---|---|
 | Code | `src/arch1/` (`camera/`, `matcher/`, `tuple_center/`, `models.py`) | `src/arch2/` (`camera/`, `matcher/`, `tuple_center/`), historically named `threemt` |
-| Author | Martina Kenna (this project) | Francesco Crescenzi |
+| Author | Martina Kenna and Francesco Crescenzi (joint project) | Martina Kenna and Francesco Crescenzi (joint project) |
 | Design | Camera Agents, one Matcher, one Observer, one shared TupleCentre | Docker/native services: YOLO+BoT-SORT+OSNet camera services, a FastAPI tuple-center, correlation-clustering matcher |
 
 `scripts/` holds both: most scripts (`convert_*.py`, `evaluate.py`, `export_osnet.py`, `finetune_*.py`, `fit_calibration.py`, `gen_cameras_compose.py`, `run_native.sh`, `run_all.sh`, `camera.*.yaml`) belong to Architecture 2's pipeline. Three are this project's own bridging/cloud-run infrastructure: `arch1_bridge.py` feeds Architecture 2's real captured tracks into Architecture 1 for a same-input comparison, and `modal_mtmmc_run.py` / `modal_epfl_retrain.py` run the pipeline on Modal cloud GPUs.
