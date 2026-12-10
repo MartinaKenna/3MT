@@ -5,7 +5,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from threemt.matcher.swin import SwinTransformer
+from arch2.matcher.swin import SwinTransformer
 
 # Input size (height, width) used by SOLIDER-REID at test time
 INPUT_SIZE = (384, 128)

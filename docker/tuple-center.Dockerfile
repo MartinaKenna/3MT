@@ -30,4 +30,4 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group center
 
 # Start server
-CMD ["uvicorn", "threemt.tuple_center.server:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "arch2.tuple_center.server:app", "--host", "0.0.0.0", "--port", "8000"]

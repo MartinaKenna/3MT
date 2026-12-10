@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 
 from fit_calibration import num_calib_frames
-from threemt.camera.source import FrameSource
+from arch2.camera.source import FrameSource
 
 
 def parse_args():

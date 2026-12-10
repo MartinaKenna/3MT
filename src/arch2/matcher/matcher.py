@@ -113,11 +113,11 @@ class Matcher:
 
 
 if __name__ == "__main__":
-    from threemt.camera.client import CameraPool
-    from threemt.matcher.scorer import Scorer
-    from threemt.matcher.solider import SoliderReID
-    from threemt.tuple_center.calibration import Calibration
-    from threemt.tuple_center.client import TupleCenterClient
+    from arch2.camera.client import CameraPool
+    from arch2.matcher.scorer import Scorer
+    from arch2.matcher.solider import SoliderReID
+    from arch2.tuple_center.calibration import Calibration
+    from arch2.tuple_center.client import TupleCenterClient
 
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING"))
     # Disable httpx logs

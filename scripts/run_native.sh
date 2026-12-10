@@ -63,18 +63,18 @@ mkdir -p output
 
 service tuple-center CALIBRATION="$CENTER_CALIBRATION" INDEX_WINDOW="$INDEX_WINDOW" INDEX_TOP_K="$INDEX_TOP_K" \
     REVIEW_MARGIN="$REVIEW_MARGIN" REFINE_INTERVAL="$REFINE_INTERVAL" \
-    CAMERAS="$CAMERAS" uvicorn threemt.tuple_center.server:app --host 127.0.0.1 --port 8000
+    CAMERAS="$CAMERAS" uvicorn arch2.tuple_center.server:app --host 127.0.0.1 --port 8000
 until curl -sf http://127.0.0.1:8000/health > /dev/null; do sleep 1; done
 
 service matcher TUPLE_CENTER_URL=http://127.0.0.1:8000 REID_WEIGHTS="$SOLIDER_WEIGHTS" CALIBRATION="$MATCHER_CALIBRATION" \
-    BATCH_SIZE="$MATCHER_BATCH_SIZE" POLL_INTERVAL="$MATCHER_POLL_INTERVAL" python3 -m threemt.matcher.matcher
+    BATCH_SIZE="$MATCHER_BATCH_SIZE" POLL_INTERVAL="$MATCHER_POLL_INTERVAL" python3 -m arch2.matcher.matcher
 
 i=0
 for c in $CAMERA_IDS; do
     service camera-$c CAMERA_ID=$c SRC_PATH="$TEST_DIR/$c" CAMERA_PORT=$((18001 + i)) USE_GT="$USE_GT" \
-        SYNC_CAMERAS="$SYNC_CAMERAS" MODEL_PATH="$YOLO_WEIGHTS" DETECTOR_IMGSZ="$DETECTOR_IMGSZ" DETECTOR_LATENCY=0.012 \
+        SYNC_CAMERAS="$SYNC_CAMERAS" MODEL_PATH="$YOLO_WEIGHTS" DETECTOR_IMGSZ="$DETECTOR_IMGSZ" DETECTOR_CONF="${DETECTOR_CONF:-0.25}" DETECTOR_LATENCY=0.012 \
         REID_WEIGHTS="$OSNET_WEIGHTS" REID_LATENCY=0.002 PATIENCE="$PATIENCE" MAX_FRAMES="$MAX_FRAMES" \
-        TUPLE_CENTER_URL=http://127.0.0.1:8000 python3 -m threemt.camera.camera
+        TUPLE_CENTER_URL=http://127.0.0.1:8000 python3 -m arch2.camera.camera
     i=$((i + 1))
 done
 

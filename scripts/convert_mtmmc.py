@@ -1,4 +1,4 @@
-"""Convert an extracted MTMMC scene to the threemt.camera.source camera format.
+"""Convert an extracted MTMMC scene to the arch2.camera.source camera format.
 
 Frames are copied.
 Each camera is split in time: the first frames go to output_dir/train and the last ones to
@@ -55,10 +55,8 @@ def parse_args():
 if __name__ == "__main__":
     args = parse_args()
 
-    # Read ini MTMMC configs
     parser = configparser.ConfigParser()
     parser.read(args.scene_dir / "seqinfo.ini")
 
-    # Convert each camera
     for camera_dir in sorted(args.scene_dir.glob("c*")):
         convert_camera(parser["Sequence"], camera_dir, args.output_dir, args.max_seconds, args.test_fraction)

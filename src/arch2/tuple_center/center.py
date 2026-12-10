@@ -8,9 +8,9 @@ import time
 import numpy as np
 from sqlmodel import SQLModel, Session, delete
 
-from threemt.tuple_center.candidates import CandidateIndex
-from threemt.tuple_center.graph import BeliefGraph
-from threemt.tuple_center.db import Belief, Identity, Tracklet, init_db, close_db, engine
+from arch2.tuple_center.candidates import CandidateIndex
+from arch2.tuple_center.graph import BeliefGraph
+from arch2.tuple_center.db import Belief, Identity, Tracklet, init_db, close_db, engine
 
 log = logging.getLogger(__name__)
 

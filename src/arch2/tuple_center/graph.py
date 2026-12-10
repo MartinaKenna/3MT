@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 
 import networkx as nx
-from threemt.tuple_center.clustering import gaec, kernighan_lin
+from arch2.tuple_center.clustering import gaec, kernighan_lin
 
 log = logging.getLogger(__name__)
 

@@ -71,16 +71,16 @@ if __name__ == "__main__":
     import threading
     import time
 
-    from threemt.camera.source import LiveSource, SyncedSource
-    from threemt.camera.frames import ImageFrameStore
-    from threemt.camera.tracklet_store import TrackletStore
-    from threemt.camera.detector import (YOLODetector as Detector, LatencyDetector as Latency, GroundTruthDetector)
-    from threemt.camera.tracker import BotSortTracker as Tracker, GroundTruthTracker
-    from threemt.camera.reid import OSNetReID, LatencyReID
-    from threemt.camera.tracklet_builder import TrackletBuilder
-    from threemt.camera.visualizer import Visualizer
-    from threemt.tuple_center.client import TupleCenterClient
-    from threemt.camera.server import create_app, start_server
+    from arch2.camera.source import LiveSource, SyncedSource
+    from arch2.camera.frames import ImageFrameStore
+    from arch2.camera.tracklet_store import TrackletStore
+    from arch2.camera.detector import (YOLODetector as Detector, LatencyDetector as Latency, GroundTruthDetector)
+    from arch2.camera.tracker import BotSortTracker as Tracker, GroundTruthTracker
+    from arch2.camera.reid import OSNetReID, LatencyReID
+    from arch2.camera.tracklet_builder import TrackletBuilder
+    from arch2.camera.visualizer import Visualizer
+    from arch2.tuple_center.client import TupleCenterClient
+    from arch2.camera.server import create_app, start_server
 
     # Attach a stderr handler to the root logger
     # We set it here because this file is the camera entry point
@@ -92,6 +92,7 @@ if __name__ == "__main__":
     SRC_PATH = os.environ['SRC_PATH']
     MODEL_PATH = os.environ['MODEL_PATH']
     DETECTOR_IMGSZ = int(os.environ['DETECTOR_IMGSZ'])
+    DETECTOR_CONF = float(os.environ.get('DETECTOR_CONF', '0.25'))
     DETECTOR_LATENCY = float(os.environ['DETECTOR_LATENCY'])
     USE_GT = os.environ['USE_GT'] == '1'
     REID_WEIGHTS = os.environ['REID_WEIGHTS']
@@ -126,7 +127,7 @@ if __name__ == "__main__":
             detector = GroundTruthDetector(source.gt)
             tracker = GroundTruthTracker(patience=PATIENCE)
         else:
-            detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ), DETECTOR_LATENCY)
+            detector = Latency(Detector(weights=MODEL_PATH, imgsz=DETECTOR_IMGSZ, conf=DETECTOR_CONF), DETECTOR_LATENCY)
             tracker = Tracker(patience=PATIENCE)
 
         # Start the camera HTTP server

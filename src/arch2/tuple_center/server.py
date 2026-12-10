@@ -12,8 +12,8 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-from threemt.tuple_center.calibration import Calibration
-from threemt.tuple_center.center import (
+from arch2.tuple_center.calibration import Calibration
+from arch2.tuple_center.center import (
     TupleCenter,
     DuplicateTrackletError,
     UnknownTrackletError,

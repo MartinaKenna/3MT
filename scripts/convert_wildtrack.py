@@ -1,4 +1,4 @@
-"""Convert the annotated part of the Wildtrack videos to the threemt.camera.source camera format.
+"""Convert the annotated part of the Wildtrack videos to the arch2.camera.source camera format.
 
 The Wildtrack gt annotates 2 frames per second of the first 200 s, on frames undistorted with the camera calibrations.
 The video frames are undistorted and kept at 10 fps, so that every 5th frame is annotated.
@@ -19,7 +19,6 @@ SPLITS = {"tune": (FIRST, TEST_START), "test": (TEST_START, END)}
 
 
 def parse_args():
-    """Parse command line arguments."""
     parser = ArgumentParser()
     parser.add_argument("video_dir", type=Path, help="folder with the Wildtrack videos cam1.mp4 ... cam7.mp4")
     parser.add_argument("wildtrack_dir", type=Path, help="folder with the Wildtrack annotations and calibrations")
