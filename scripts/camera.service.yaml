@@ -1,6 +1,6 @@
   camera-$camera_id:
 $build    image: camera
-    command: ["python", "-m", "threemt.camera.camera"]
+    command: ["python", "-m", "arch2.camera.camera"]
     environment:
       CAMERA_ID: "$camera_id"
       SRC_PATH: "dataset/$camera_id"

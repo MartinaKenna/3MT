@@ -1,4 +1,4 @@
-"""Convert the EPFL multi-camera pedestrian sequences to the threemt.camera.source camera format.
+"""Convert the EPFL multi-camera pedestrian sequences to the arch2.camera.source camera format.
 
 The EPFL gt gives the ground plane grid cell of each person every 25 frames, not boxes.
 The boxes are projected from the gt: the foot point is the cell centre on the ground,

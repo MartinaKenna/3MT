@@ -29,4 +29,4 @@ COPY src ./src
 # Install the threemt package
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group matcher
 
-CMD ["python", "-m", "threemt.matcher.matcher"]
+CMD ["python", "-m", "arch2.matcher.matcher"]

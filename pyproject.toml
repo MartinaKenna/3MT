@@ -1,5 +1,5 @@
 [project]
-name = "threemt"
+name = "francesco-integration"
 version = "0.1.0"
 requires-python = ">=3.11,<3.12"
 dependencies = [
@@ -60,4 +60,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/threemt"]
+packages = ["src/arch1", "src/arch2"]
