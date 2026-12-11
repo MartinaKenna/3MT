@@ -20,8 +20,7 @@ class BeliefGraph:
     def __init__(self):
         self.g = nx.Graph()
 
-        # Guards modifications of the graph and snapshots, never held while clustering,
-        # so that snapshots do not wait for the clustering.
+        # Guards modifications of the graph, never held while clustering.
         self.edit_lock = threading.Lock()
 
     def add_tracklet(self, key):
@@ -37,35 +36,6 @@ class BeliefGraph:
     def stats(self):
         """Return number of nodes and number of edges."""
         return {'nodes': self.g.number_of_nodes(), 'edges': self.g.number_of_edges()}
-
-    def snapshot(self, margin):
-        """Return snapshot of the graph, with the edges awaiting review."""
-        with self.edit_lock:
-            nodes = list(self.g.nodes)
-            edges = [(a, b, data["weight"], data["source"]) for a, b, data in self.g.edges(data=True)]
-        uncertain = self.get_uncertain_edges(margin)
-        return {
-            "nodes": [
-                {"camera_id": camera_id, "track_id": track_id}
-                for camera_id, track_id in nodes
-            ],
-            "edges": [
-                {
-                    "a": {"camera_id": a[0], "track_id": a[1]},
-                    "b": {"camera_id": b[0], "track_id": b[1]},
-                    "weight": w,
-                    "source": source,
-                }
-                for a, b, w, source in edges
-            ],
-            "uncertain": [
-                {
-                    "a": {"camera_id": a[0], "track_id": a[1]},
-                    "b": {"camera_id": b[0], "track_id": b[1]},
-                }
-                for a, b, _, _ in uncertain
-            ],
-        }
 
     def cluster(self, refine):
         """Run correlation clustering to find identities = clusters.
